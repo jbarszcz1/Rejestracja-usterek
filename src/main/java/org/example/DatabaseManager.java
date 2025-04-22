@@ -41,8 +41,8 @@ public class DatabaseManager {
             String createRoomsTable = "CREATE TABLE IF NOT EXISTS rooms (" +
                     "room_id SERIAL PRIMARY KEY," +
                     "room_name VARCHAR(50) NOT NULL," +
-                    "segment_id INTEGER NOT NULL," +
-                    "floor_id INTEGER NOT NULL" +
+                    "segment_name VARCHAR(100)," +
+                    "floor_number INTEGER NOT NULL" +
                     ")";
             stmt.execute(createRoomsTable);
 
@@ -94,6 +94,9 @@ public class DatabaseManager {
                     "date DATE NOT NULL," +
                     "room_id INTEGER NOT NULL," +
                     "image_url VARCHAR(100)," +
+                    "description VARCHAR," +
+                    "assigned BOOLEAN DEFAULT FALSE," +
+                    "completed BOOLEAN DEFAULT FALSE," +
                     "FOREIGN KEY (user_id) REFERENCES residents(user_id)," +
                     "FOREIGN KEY (defect_name) REFERENCES defects(defect_name)," +
                     "FOREIGN KEY (worker_id) REFERENCES workers(worker_id)," +
