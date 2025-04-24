@@ -12,6 +12,7 @@ public class Main {
         if (connection != null) {
             try {
                 DatabaseManager.createTables(connection);
+                DataSeeder.seed(connection);
 
             } finally {
                 DatabaseManager.closeConnection(connection);
