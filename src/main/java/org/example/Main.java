@@ -1,22 +1,28 @@
 package org.example;
+
 import java.sql.*;
+import javax.swing.SwingUtilities;
 
-
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     public static void main(String[] args) {
-
         Connection connection = DatabaseManager.getConnection();
 
         if (connection != null) {
-            try {
-                DatabaseManager.createTables(connection);
-                DataSeeder.seed(connection);
+            DatabaseManager.createTables(connection);
+            // DataSeeder.seed(connection); // Enable if needed
 
-            } finally {
-                DatabaseManager.closeConnection(connection);
-            }
+            SwingUtilities.invokeLater(() -> {
+                AppWindow window = new AppWindow(connection);
+                window.addWindowListener(new java.awt.event.WindowAdapter() {
+                    @Override
+                    public void windowClosing(java.awt.event.WindowEvent e) {
+                        DatabaseManager.closeConnection(connection);
+                        System.exit(0);
+                    }
+                });
+            });
+        } else {
+            System.err.println("Failed to connect to database!");
         }
     }
 }
