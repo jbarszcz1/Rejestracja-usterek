@@ -125,9 +125,11 @@ public class AppWindow extends JFrame {
             String selectedDefect = (String) defectComboBox.getSelectedItem();
             if (selectedDefect != null) {
                 try (PreparedStatement stmt = connection.prepareStatement(
-                        "INSERT INTO registrations (defect_name, room_id) VALUES (?, ?)")) {
+                        "INSERT INTO registrations (defect_name, room_id, user_id, date) VALUES (?, ?, ?, ?)")) {
                     stmt.setString(1, selectedDefect);
                     stmt.setInt(2, selectedRoom.getId());
+                    stmt.setInt(3, 1); // Replace 1 with the actual user_id
+                    stmt.setDate(4, new java.sql.Date(System.currentTimeMillis()));
 
                     stmt.executeUpdate();
                     JOptionPane.showMessageDialog(this, "Defect added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
