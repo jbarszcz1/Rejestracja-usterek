@@ -100,14 +100,19 @@ public class AppWindow extends JFrame {
             return;
         }
 
-        // Create a dialog
         JDialog dialog = new JDialog(this, "Add Defect", true);
-        dialog.setSize(300, 200);
-        dialog.setLayout(new FlowLayout());
+        dialog.setSize(400, 350);
+        dialog.setLayout(new BoxLayout(dialog.getContentPane(), BoxLayout.Y_AXIS));
+        dialog.setLocationRelativeTo(this);
 
+        JPanel formPanel = new JPanel(new GridLayout(0, 1));
         JComboBox<String> defectComboBox = new JComboBox<>();
+        JTextArea descriptionArea = new JTextArea(4, 20);
+        JButton uploadImageButton = new JButton("Choose Image");
+        JLabel selectedImageLabel = new JLabel("No image selected");
+        final String[] selectedImagePath = {null};
 
-        // Load available defects
+        // Load defects
         try (Statement stmt = connection.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT defect_name FROM defects")) {
             while (rs.next()) {
@@ -119,22 +124,39 @@ public class AppWindow extends JFrame {
             return;
         }
 
-        JButton submitButton = new JButton("Add");
+        uploadImageButton.addActionListener(e -> {
+            JFileChooser fileChooser = new JFileChooser();
+            int result = fileChooser.showOpenDialog(dialog);
+            if (result == JFileChooser.APPROVE_OPTION) {
+                selectedImagePath[0] = fileChooser.getSelectedFile().getAbsolutePath();
+                selectedImageLabel.setText("Selected: " + fileChooser.getSelectedFile().getName());
+            }
+        });
+
+        JButton submitButton = new JButton("Add Defect");
 
         submitButton.addActionListener(ev -> {
             String selectedDefect = (String) defectComboBox.getSelectedItem();
+            String description = descriptionArea.getText();
+            String imagePath = selectedImagePath[0]; // May be null
+
             if (selectedDefect != null) {
                 try (PreparedStatement stmt = connection.prepareStatement(
-                        "INSERT INTO registrations (defect_name, room_id, user_id, date) VALUES (?, ?, ?, ?)")) {
+                        "INSERT INTO registrations (defect_name, room_id, user_id, date, description, image_url) " +
+                                "VALUES (?, ?, ?, ?, ?, ?)")) {
+
                     stmt.setString(1, selectedDefect);
                     stmt.setInt(2, selectedRoom.getId());
-                    stmt.setInt(3, 1); // Replace 1 with the actual user_id
+                    stmt.setInt(3, 1); // Replace with actual user ID
                     stmt.setDate(4, new java.sql.Date(System.currentTimeMillis()));
+                    stmt.setString(5, description.isEmpty() ? null : description);
+                    stmt.setString(6, imagePath); // You could process or rename the image before storing
 
                     stmt.executeUpdate();
                     JOptionPane.showMessageDialog(this, "Defect added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
-                    dialog.dispose(); // Close dialog
-                    updateDefectTable(); // Refresh table
+                    dialog.dispose();
+                    updateDefectTable();
+
                 } catch (SQLException ex) {
                     ex.printStackTrace();
                     JOptionPane.showMessageDialog(this, "Error adding defect", "Error", JOptionPane.ERROR_MESSAGE);
@@ -142,13 +164,18 @@ public class AppWindow extends JFrame {
             }
         });
 
-        dialog.add(new JLabel("Select Defect:"));
-        dialog.add(defectComboBox);
-        dialog.add(submitButton);
+        formPanel.add(new JLabel("Select Defect:"));
+        formPanel.add(defectComboBox);
+        formPanel.add(new JLabel("Description:"));
+        formPanel.add(new JScrollPane(descriptionArea));
+        formPanel.add(uploadImageButton);
+        formPanel.add(selectedImageLabel);
+        formPanel.add(submitButton);
 
-        dialog.setLocationRelativeTo(this);
+        dialog.add(formPanel);
         dialog.setVisible(true);
     }
+
 
     private void updateDefectTable() {
         Room selectedRoom = (Room) roomComboBox.getSelectedItem();
