@@ -10,6 +10,7 @@ import java.util.Date;
 
 public class AppWindow extends JFrame {
 
+    private JComboBox<Integer> floorComboBox;
     private JComboBox<Room> roomComboBox;
     private JComboBox<String> categoryFilterComboBox;
     private JTable defectTable;
@@ -27,10 +28,24 @@ public class AppWindow extends JFrame {
         JPanel topPanel = new JPanel(new FlowLayout());
 
         roomComboBox = new JComboBox<>();
+        roomComboBox.setEnabled(false);
+        floorComboBox = new JComboBox<>();
         categoryFilterComboBox = new JComboBox<>(new String[]{"All Categories"});
         JButton refreshButton = new JButton("Refresh");
         JButton addDefectButton = new JButton("Add Defect");
 
+        floorComboBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                if (value == null) {
+                    value = "Select floor";
+                }
+                return super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+            }
+        });
+
+        topPanel.add(new JLabel("Select Floor:"));
+        topPanel.add(floorComboBox);
         topPanel.add(new JLabel("Select Room:"));
         topPanel.add(roomComboBox);
         topPanel.add(new JLabel("Filter by Category:"));
@@ -54,31 +69,83 @@ public class AppWindow extends JFrame {
 
         refreshButton.addActionListener(e -> updateDefectTable());
         roomComboBox.addActionListener(e -> updateDefectTable());
+        floorComboBox.addActionListener(e -> {
+            Integer selectedFloor = (Integer) floorComboBox.getSelectedItem();
+            if (selectedFloor != null) {
+                loadRoomsForFloor(selectedFloor);
+                roomComboBox.setEnabled(true);  // Enable room selection after floor is selected
+            } else {
+                roomComboBox.setEnabled(false);  // Disable room selection if no floor selected
+            }
+        });
         categoryFilterComboBox.addActionListener(e -> updateDefectTable());
 
         addDefectButton.addActionListener(e -> openAddDefectDialog());
 
-        loadRooms();
+        loadFloors();
         loadCategories(); // Load all worker functions
 
         setVisible(true);
     }
 
+    private void loadFloors() {
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT DISTINCT floor_number FROM rooms ORDER BY floor_number")) {
+
+            floorComboBox.removeAllItems();
+            floorComboBox.addItem(null); // Placeholder "no selection"
+
+            while (rs.next()) {
+                floorComboBox.addItem(rs.getInt("floor_number"));
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error loading floors", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void loadRooms() {
         try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT room_id, room_name FROM rooms")) {
+             ResultSet rs = stmt.executeQuery("SELECT room_id, room_name, segment_name, floor_number FROM rooms")) {
 
             roomComboBox.removeAllItems();
             while (rs.next()) {
                 int id = rs.getInt("room_id");
                 String name = rs.getString("room_name");
-                roomComboBox.addItem(new Room(id, name));
+                String segment = rs.getString("segment_name");
+                int floor = rs.getInt("floor_number");
+                roomComboBox.addItem(new Room(id, name, segment, floor));
             }
         } catch (SQLException e) {
             e.printStackTrace();
             JOptionPane.showMessageDialog(this, "Error loading rooms", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
+
+    private void loadRoomsForFloor(int floor) {
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "SELECT room_id, room_name, segment_name, floor_number FROM rooms WHERE floor_number = ? ORDER BY room_name")) {
+
+            stmt.setInt(1, floor);
+            ResultSet rs = stmt.executeQuery();
+
+            roomComboBox.removeAllItems();
+            while (rs.next()) {
+                int id = rs.getInt("room_id");
+                String name = rs.getString("room_name");
+                String segment = rs.getString("segment_name");
+                int floorNumber = rs.getInt("floor_number");
+
+                roomComboBox.addItem(new Room(id, name, segment, floorNumber));
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error loading rooms", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
 
     private void loadCategories() {
         try (Statement stmt = connection.createStatement();
@@ -219,10 +286,14 @@ public class AppWindow extends JFrame {
     private static class Room {
         private int id;
         private String name;
+        private String segment;
+        private int floor;
 
-        public Room(int id, String name) {
+        public Room(int id, String name, String segment, int floor) {
             this.id = id;
             this.name = name;
+            this.segment = segment;
+            this.floor = floor;
         }
 
         public int getId() {
