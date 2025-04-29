@@ -6,6 +6,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.sql.*;
 import java.util.*;
+import java.util.Date;
 
 public class AppWindow extends JFrame {
 
@@ -37,7 +38,7 @@ public class AppWindow extends JFrame {
         topPanel.add(refreshButton);
         topPanel.add(addDefectButton);
 
-        defectTableModel = new DefaultTableModel(new String[]{"Registration ID", "Defect Name", "Category"}, 0) {
+        defectTableModel = new DefaultTableModel(new String[]{"Date", "Defect Name", "Category"}, 0) {
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
@@ -183,7 +184,7 @@ public class AppWindow extends JFrame {
 
         if (selectedRoom == null) return;
 
-        String query = "SELECT r.registration_id, r.defect_name, d.worker_func " +
+        String query = "SELECT r.date, r.defect_name, d.worker_func " +
                 "FROM registrations r " +
                 "JOIN defects d ON r.defect_name = d.defect_name " +
                 "WHERE r.room_id = ?";
@@ -198,15 +199,14 @@ public class AppWindow extends JFrame {
             }
 
             ResultSet rs = stmt.executeQuery();
-
-            defectTableModel.setRowCount(0); // Clear
+            defectTableModel.setRowCount(0); // Clear table
 
             while (rs.next()) {
-                int registrationId = rs.getInt("registration_id");
+                Date date = rs.getDate("date");
                 String defectName = rs.getString("defect_name");
                 String category = rs.getString("worker_func");
 
-                defectTableModel.addRow(new Object[]{registrationId, defectName, category});
+                defectTableModel.addRow(new Object[]{date.toString(), defectName, category});
             }
 
         } catch (SQLException e) {
@@ -214,6 +214,7 @@ public class AppWindow extends JFrame {
             JOptionPane.showMessageDialog(this, "Error loading defects", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
+
 
     private static class Room {
         private int id;
