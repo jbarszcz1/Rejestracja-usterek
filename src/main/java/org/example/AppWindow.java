@@ -85,7 +85,7 @@ public class AppWindow extends JFrame {
         loadFloors();
         loadCategories(); // Load all worker functions
 
-        setVisible(true);
+       setVisible(true);
     }
 
     private void loadFloors() {
