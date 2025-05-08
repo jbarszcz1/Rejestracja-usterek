@@ -12,6 +12,7 @@ public class AppWindow extends JFrame {
 
     private JComboBox<Integer> floorComboBox;
     private JComboBox<Room> roomComboBox;
+    private JComboBox<ResidentEntry> residentComboBox;
     private JComboBox<String> categoryFilterComboBox;
     private JTable defectTable;
     private DefaultTableModel defectTableModel;
@@ -29,6 +30,8 @@ public class AppWindow extends JFrame {
 
         roomComboBox = new JComboBox<>();
         roomComboBox.setEnabled(false);
+        residentComboBox = new JComboBox<>();
+        residentComboBox.setEnabled(false);
         floorComboBox = new JComboBox<>();
         categoryFilterComboBox = new JComboBox<>(new String[]{"All Categories"});
         JButton refreshButton = new JButton("Refresh");
@@ -48,6 +51,8 @@ public class AppWindow extends JFrame {
         topPanel.add(floorComboBox);
         topPanel.add(new JLabel("Select Room:"));
         topPanel.add(roomComboBox);
+        topPanel.add(new JLabel("Select Resident:"));
+        topPanel.add(residentComboBox);
         topPanel.add(new JLabel("Filter by Category:"));
         topPanel.add(categoryFilterComboBox);
         topPanel.add(refreshButton);
@@ -68,7 +73,11 @@ public class AppWindow extends JFrame {
         getContentPane().add(scrollPane, BorderLayout.CENTER);
 
         refreshButton.addActionListener(e -> updateDefectTable());
-        roomComboBox.addActionListener(e -> updateDefectTable());
+        roomComboBox.addActionListener(e -> {
+            updateResidentsComboBox();
+            updateDefectTable();
+        });
+        residentComboBox.addActionListener(e -> updateDefectTable());
         floorComboBox.addActionListener(e -> {
             Integer selectedFloor = (Integer) floorComboBox.getSelectedItem();
             if (selectedFloor != null) {
@@ -83,7 +92,7 @@ public class AppWindow extends JFrame {
         addDefectButton.addActionListener(e -> openAddDefectDialog());
 
         loadFloors();
-        loadCategories(); // Load all worker functions
+        loadCategories();
 
         setVisible(true);
     }
@@ -146,7 +155,6 @@ public class AppWindow extends JFrame {
         }
     }
 
-
     private void loadCategories() {
         try (Statement stmt = connection.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT func_name FROM worker_functions")) {
@@ -161,10 +169,60 @@ public class AppWindow extends JFrame {
         }
     }
 
+    private void updateResidentsComboBox() {
+        Room selectedRoom = (Room) roomComboBox.getSelectedItem();
+        if (selectedRoom != null) {
+            // Jeśli pokój to kuchnia, to wczytujemy wszystkich mieszkańców piętra
+            if (selectedRoom.name.equalsIgnoreCase("kuchnia")) {
+                try (PreparedStatement ps = connection.prepareStatement(
+                        "SELECT r.user_id, r.first_name, r.name " +
+                                "FROM residents r " +
+                                "JOIN rooms rm ON r.room_id = rm.room_id " +
+                                "WHERE rm.floor_number = ?")) {
+                    ps.setInt(1, selectedRoom.floor); // Używamy tylko piętra, bo to kuchnia
+                    ResultSet rs = ps.executeQuery();
+                    residentComboBox.removeAllItems();
+                    while (rs.next()) {
+                        int userId = rs.getInt("user_id");
+                        String fullName = rs.getString("first_name") + " " + rs.getString("name");
+                        residentComboBox.addItem(new ResidentEntry(userId, fullName));
+                    }
+                    residentComboBox.setEnabled(true); // Aktywujemy combo box, bo są dostępni mieszkańcy
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                    JOptionPane.showMessageDialog(this, "Error loading residents", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            } else {
+                // Standardowa logika, kiedy wybrano pokój z przypisanym mieszkańcem
+                try (PreparedStatement ps = connection.prepareStatement(
+                        "SELECT user_id, first_name, name FROM residents WHERE room_id = ?")) {
+                    ps.setInt(1, selectedRoom.getId());
+                    ResultSet rs = ps.executeQuery();
+                    residentComboBox.removeAllItems();
+                    while (rs.next()) {
+                        int userId = rs.getInt("user_id");
+                        String fullName = rs.getString("first_name") + " " + rs.getString("name");
+                        residentComboBox.addItem(new ResidentEntry(userId, fullName));
+                    }
+                    residentComboBox.setEnabled(true); // Aktywujemy combo box, bo są dostępni mieszkańcy
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                    JOptionPane.showMessageDialog(this, "Error loading residents", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        } else {
+            residentComboBox.setEnabled(false);  // Wyłączamy combo box, gdy nie ma wybranego pokoju
+        }
+    }
+
+
+
     private void openAddDefectDialog() {
         Room selectedRoom = (Room) roomComboBox.getSelectedItem();
-        if (selectedRoom == null) {
-            JOptionPane.showMessageDialog(this, "Please select a room first.", "Error", JOptionPane.ERROR_MESSAGE);
+        ResidentEntry selectedResident = (ResidentEntry) residentComboBox.getSelectedItem();
+
+        if (selectedRoom == null || selectedResident == null) {
+            JOptionPane.showMessageDialog(this, "Please select both a room and a resident to add a defect.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -208,14 +266,14 @@ public class AppWindow extends JFrame {
             String description = descriptionArea.getText();
             String imagePath = selectedImagePath[0]; // May be null
 
-            if (selectedDefect != null) {
+            if (selectedDefect != null && selectedResident != null) {
                 try (PreparedStatement stmt = connection.prepareStatement(
                         "INSERT INTO registrations (defect_name, room_id, user_id, date, description, image_url) " +
                                 "VALUES (?, ?, ?, ?, ?, ?)")) {
 
                     stmt.setString(1, selectedDefect);
                     stmt.setInt(2, selectedRoom.getId());
-                    stmt.setInt(3, 1); // Replace with actual user ID
+                    stmt.setInt(3, selectedResident.getUserId());
                     stmt.setDate(4, new java.sql.Date(System.currentTimeMillis()));
                     stmt.setString(5, description.isEmpty() ? null : description);
                     stmt.setString(6, imagePath); // You could process or rename the image before storing
@@ -229,6 +287,8 @@ public class AppWindow extends JFrame {
                     ex.printStackTrace();
                     JOptionPane.showMessageDialog(this, "Error adding defect", "Error", JOptionPane.ERROR_MESSAGE);
                 }
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Please select a defect and a resident.");
             }
         });
 
@@ -244,25 +304,29 @@ public class AppWindow extends JFrame {
         dialog.setVisible(true);
     }
 
-
     private void updateDefectTable() {
         Room selectedRoom = (Room) roomComboBox.getSelectedItem();
+        ResidentEntry selectedResident = (ResidentEntry) residentComboBox.getSelectedItem();
         String selectedCategory = (String) categoryFilterComboBox.getSelectedItem();
 
-        if (selectedRoom == null) return;
+        if (selectedRoom == null || selectedResident == null) {
+            return; // Can't load defects if room or resident not selected
+        }
 
         String query = "SELECT r.date, r.defect_name, d.worker_func " +
                 "FROM registrations r " +
                 "JOIN defects d ON r.defect_name = d.defect_name " +
-                "WHERE r.room_id = ?";
+                "WHERE r.room_id = ? AND r.user_id = ?";
+
         if (selectedCategory != null && !"All Categories".equals(selectedCategory)) {
             query += " AND d.worker_func = ?";
         }
 
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             stmt.setInt(1, selectedRoom.getId());
+            stmt.setInt(2, selectedResident.getUserId());
             if (selectedCategory != null && !"All Categories".equals(selectedCategory)) {
-                stmt.setString(2, selectedCategory);
+                stmt.setString(3, selectedCategory);
             }
 
             ResultSet rs = stmt.executeQuery();
@@ -281,7 +345,6 @@ public class AppWindow extends JFrame {
             JOptionPane.showMessageDialog(this, "Error loading defects", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
-
 
     private static class Room {
         private int id;
@@ -303,6 +366,25 @@ public class AppWindow extends JFrame {
         @Override
         public String toString() {
             return name;
+        }
+    }
+
+    private static class ResidentEntry {
+        private int userId;
+        private String displayName;
+
+        public ResidentEntry(int userId, String displayName) {
+            this.userId = userId;
+            this.displayName = displayName;
+        }
+
+        public int getUserId() {
+            return userId;
+        }
+
+        @Override
+        public String toString() {
+            return displayName;
         }
     }
 
