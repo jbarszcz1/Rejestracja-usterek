@@ -58,7 +58,8 @@ public class AppWindow extends JFrame {
         topPanel.add(refreshButton);
         topPanel.add(addDefectButton);
 
-        defectTableModel = new DefaultTableModel(new String[]{"Date", "Defect Name", "Category"}, 0) {
+        defectTableModel = new DefaultTableModel(new String[]{"Date", "Defect Name", "Category", "Status"}, 0) {
+
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
@@ -313,7 +314,7 @@ public class AppWindow extends JFrame {
             return; // Can't load defects if room or resident not selected
         }
 
-        String query = "SELECT r.date, r.defect_name, d.worker_func " +
+        String query = "SELECT r.date, r.defect_name, d.worker_func, r.completed " +
                 "FROM registrations r " +
                 "JOIN defects d ON r.defect_name = d.defect_name " +
                 "WHERE r.room_id = ? AND r.user_id = ?";
@@ -336,8 +337,11 @@ public class AppWindow extends JFrame {
                 Date date = rs.getDate("date");
                 String defectName = rs.getString("defect_name");
                 String category = rs.getString("worker_func");
+                boolean completed = rs.getBoolean("completed");
 
-                defectTableModel.addRow(new Object[]{date.toString(), defectName, category});
+                String status = completed ? "Completed" : "Reported";
+
+                defectTableModel.addRow(new Object[]{date.toString(), defectName, category, status});
             }
 
         } catch (SQLException e) {
