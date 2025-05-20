@@ -96,6 +96,131 @@ public class AppWindow extends JFrame {
         loadCategories();
 
        setVisible(true);
+
+       defectTable.addMouseListener(new MouseAdapter() {
+           @Override
+           public void mouseClicked(MouseEvent e) {
+               if (e.getClickCount() == 2) {
+                   int selectedRow = defectTable.getSelectedRow();
+                   if (selectedRow != -1) {
+                       String defectName = (String) defectTable.getValueAt(selectedRow, 1);
+                       showDefectDetails(defectName);
+                   }
+               }
+           }
+       });
+    }
+
+    private void showDefectDetails(String defectName) {
+        Room selectedRoom = (Room) roomComboBox.getSelectedItem();
+        ResidentEntry selectedResident = (ResidentEntry) residentComboBox.getSelectedItem();
+        if (selectedRoom == null || selectedResident == null || defectName == null) {
+            return;
+        }
+        try(PreparedStatement stmt = connection.prepareStatement(
+                "SELECT r.date, r.description, r.image_url, res.first_name, res.name, room.room_name FROM registrations r " +
+                        " JOIN residents res ON r.user_id = res.user_id" +
+                        " JOIN rooms room ON room.room_id = res.room_id" +
+                        " WHERE r.defect_name = ? AND r.room_id = ? AND r.user_id = ? ORDER BY r.date DESC LIMIT 1"))
+        {
+
+            stmt.setString(1, defectName);
+            stmt.setInt(2, selectedRoom.getId());
+            stmt.setInt(3, selectedResident.getUserId());
+
+            ResultSet rs = stmt.executeQuery();
+            if(rs.next()){
+                String description = rs.getString("description");
+                String imageUrl = rs.getString("image_url");
+                Date date = rs.getDate("date");
+                String firstName = rs.getString("first_name");
+                String name = rs.getString("name");
+                String roomName = rs.getString("room_name");
+
+                JDialog dialog = new JDialog(this, "Defect Details", true);
+                dialog.setSize(800, 600);
+                dialog.setLayout(new BorderLayout());
+
+                JPanel contentPanel = new JPanel();
+                contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+                contentPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+                // Creating defect label and adding it to window
+                JLabel defectNameLabel = new JLabel("Defect Name: " + defectName);
+                contentPanel.add(defectNameLabel);
+                contentPanel.add(Box.createVerticalStrut(5));
+
+                // Creating date label and adding it to window
+                JLabel dateLabel = new JLabel("Date of registration: " + date.toString());
+                contentPanel.add(dateLabel);
+                contentPanel.add(Box.createVerticalStrut(5));
+                
+                // Creating resident label and adding it to window
+                JLabel residentLabel = new JLabel("Resident name: " + firstName + " " + name);
+                contentPanel.add(residentLabel);
+                contentPanel.add(Box.createVerticalStrut(5));
+
+                // Creating room label and adding it to window
+                JLabel roomLabel = new JLabel("Room name: " + roomName);
+                contentPanel.add(roomLabel);
+                contentPanel.add(Box.createVerticalStrut(5));
+
+                // Prevents cutting text in labels
+                residentLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, residentLabel.getPreferredSize().height));
+                roomLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, roomLabel.getPreferredSize().height));
+                dateLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, dateLabel.getPreferredSize().height));
+                defectNameLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, defectNameLabel.getPreferredSize().height));
+
+                // Creating description text area
+                JTextArea descriptionTextArea = new JTextArea(description != null ? description : "No description");
+                descriptionTextArea.setLineWrap(true);
+                descriptionTextArea.setWrapStyleWord(true);
+                descriptionTextArea.setEditable(false);
+                descriptionTextArea.setRows(8); // 8 rows visible
+                JScrollPane descriptionScrollPane = new JScrollPane(descriptionTextArea);
+                descriptionScrollPane.setAlignmentX(Component.LEFT_ALIGNMENT);
+                contentPanel.add(descriptionScrollPane);
+                contentPanel.add(Box.createVerticalStrut(10));
+
+                // Adding image with proper scaling
+                JLabel imageLabel = new JLabel();
+                if (imageUrl != null && !imageUrl.isEmpty()) {
+                    try{
+                        ImageIcon icon = new ImageIcon(imageUrl);
+                        Image image = icon.getImage();
+
+                        int maxWidth = 400;
+                        int maxHeight = 400;
+
+                        int width = image.getWidth(null);
+                        int height = image.getHeight(null);
+
+                        double scale = Math.min((double) maxWidth / width, (double) maxHeight / height);
+                        int scaledWidth = (int) (scale * width);
+                        int scaledHeight = (int) (scale * height);
+                        Image scaled = image.getScaledInstance(scaledWidth, scaledHeight, Image.SCALE_SMOOTH);
+
+                        imageLabel.setIcon(new ImageIcon(scaled));
+
+                    } catch (Exception e){
+                        imageLabel.setText("No image found");
+                    }
+                } else{
+                    imageLabel.setText("No image");
+                }
+                imageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+                contentPanel.add(imageLabel);
+
+                JScrollPane mainScrollPane = new JScrollPane(contentPanel);
+                dialog.add(mainScrollPane, BorderLayout.CENTER);
+
+                dialog.setLocationRelativeTo(this);
+                dialog.setVisible(true);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void loadFloors() {
