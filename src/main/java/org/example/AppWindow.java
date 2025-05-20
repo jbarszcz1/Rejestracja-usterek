@@ -95,7 +95,7 @@ public class AppWindow extends JFrame {
         loadFloors();
         loadCategories();
 
-        setVisible(true);
+       setVisible(true);
     }
 
     private void loadFloors() {

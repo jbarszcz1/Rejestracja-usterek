@@ -1,4 +1,5 @@
 package org.example;
+import javax.swing.plaf.nimbus.State;
 import java.sql.*;
 
 /*
@@ -122,6 +123,24 @@ public class DatabaseManager {
         }
     }
 
+    public static boolean checkIfBaseEmpty(Connection conn) {
+        String[] tablesToCheck = {"rooms", "accounts", "workers", "defects", "registrations", "residents_in_rooms"};
+        try (Statement stmt = conn.createStatement()) {
+            for (String table : tablesToCheck) {
+                String sql = "SELECT COUNT(*) FROM " + table;
+                try (ResultSet rs = stmt.executeQuery(sql)) {
+                    if (rs.next() && rs.getInt(1) > 0){
+                        return false;
+                    }
+                }
+            }
+        }
+        catch (SQLException e) {
+            System.out.println("Error while checking if tables empty: " + e.getMessage());
+        }
+        return true;
+    }
+
     /*
      Closing connection with database
      */
@@ -135,4 +154,6 @@ public class DatabaseManager {
             }
         }
     }
+
+
 }

@@ -26,6 +26,8 @@ public class DataSeeder {
             // 1) Accounts (3 residents + 3 workers)
             System.out.println(" • Inserting accounts");
             // residents
+            new Account("t@pw.edu.pl",        "t").insert(conn);
+
             new Account("maria.curie@pw.edu.pl",        "polonirad").insert(conn);
             new Account("robert.lewandowski@pw.edu.pl", "viscabarca9").insert(conn);
             new Account("maryla.rodowicz@pw.edu.pl",    "sylwesterz2").insert(conn);
@@ -43,6 +45,11 @@ public class DataSeeder {
 
             // 3) Residents + assignments
             System.out.println(" • Inserting residents & room assignments");
+            Integer idTest = new Resident(
+                    "t@pw.edu.pl", "Test", "Testowy", r350a
+            ).insert(conn);
+            new ResidentInRoom(r101a, idTest).insert(conn);
+
             Integer idMaria = new Resident(
                     "maria.curie@pw.edu.pl", "Maria", "Curie", r101a
             ).insert(conn);
@@ -64,7 +71,7 @@ public class DataSeeder {
             new WorkerFunction("Elektryk").insert(conn);
             new WorkerFunction("Stolarz").insert(conn);
 
-            // 5) Workers
+//             5) Workers
             System.out.println(" • Inserting workers");
             Integer w1 = new Worker(
                     "marek.zielony@kapiekapie.com", "Marek", "Zielony", "Hydraulik"
