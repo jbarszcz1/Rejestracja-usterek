@@ -10,7 +10,7 @@ public class Main {
 
         if (connection != null) {
 
-
+            DatabaseManager.clearTables(connection);
             if (DatabaseManager.checkIfBaseEmpty(connection)) {
                 DatabaseManager.createTables(connection);
                 DataSeeder.seed(connection);

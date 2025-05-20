@@ -141,6 +141,33 @@ public class DatabaseManager {
         return true;
     }
 
+    public static void clearTables(Connection conn) {
+        String[] tables = {
+                "registrations",
+                "residents_in_rooms",
+                "workers",
+                "defects",
+                "residents",
+                "rooms",
+                "accounts",
+                "worker_functions",
+        };
+        try(Statement stmt = conn.createStatement()){
+            stmt.execute("SET session_replication_role = 'replica';");
+
+            for (String table : tables) {
+                stmt.executeUpdate("TRUNCATE TABLE " + table + " RESTART IDENTITY CASCADE;"); // CASCADE - relations
+            }
+
+            stmt.execute("SET session_replication_role = 'origin';");
+
+            System.out.println("Tables cleared successfully!");
+        }
+        catch (SQLException e) {
+            System.out.println("Error while clearing tables: " + e.getMessage());
+        }
+    }
+
     /*
      Closing connection with database
      */
