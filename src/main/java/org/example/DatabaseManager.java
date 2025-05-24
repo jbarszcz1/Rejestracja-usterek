@@ -34,7 +34,8 @@ public class DatabaseManager {
             // Table Account
             String createAccountsTable = "CREATE TABLE IF NOT EXISTS accounts (" +
                     "email VARCHAR(100) PRIMARY KEY," +
-                    "password VARCHAR(100) NOT NULL" +
+                    "password VARCHAR(100) NOT NULL," +
+                    "user_type VARCHAR(50) NOT NULL" +
                     ")";
             stmt.execute(createAccountsTable);
 
@@ -65,6 +66,16 @@ public class DatabaseManager {
                     "func_name VARCHAR(100) PRIMARY KEY" +
                     ")";
             stmt.execute(createWorkerFuncTable);
+
+            // Table Admins
+            String createAdminsTable = "CREATE TABLE IF NOT EXISTS admins (" +
+                    "admin_id SERIAL PRIMARY KEY," +
+                    "email VARCHAR(100) UNIQUE NOT NULL," +
+                    "first_name VARCHAR(50) NOT NULL," +
+                    "name VARCHAR(50) NOT NULL," +
+                    "FOREIGN KEY (email) REFERENCES accounts(email)" +
+                    ")";
+            stmt.execute(createAdminsTable);
 
             // Table Workers
             String createWorkersTable = "CREATE TABLE IF NOT EXISTS workers (" +
