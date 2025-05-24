@@ -26,13 +26,18 @@ public class DataSeeder {
             // 1) Accounts (3 residents + 3 workers)
             System.out.println(" • Inserting accounts");
             // residents
-            new Account("maria.curie@pw.edu.pl",        "polonirad").insert(conn);
-            new Account("robert.lewandowski@pw.edu.pl", "viscabarca9").insert(conn);
-            new Account("maryla.rodowicz@pw.edu.pl",    "sylwesterz2").insert(conn);
+            new Account("a",        "a", Account.UserType.ADMIN).insert(conn);
+
+            new Account("r",        "r", Account.UserType.RESIDENT).insert(conn);
+            new Account("maria.curie@pw.edu.pl",        "polonirad", Account.UserType.RESIDENT).insert(conn);
+
+            new Account("robert.lewandowski@pw.edu.pl", "viscabarca9", Account.UserType.RESIDENT).insert(conn);
+            new Account("maryla.rodowicz@pw.edu.pl",    "sylwesterz2", Account.UserType.RESIDENT).insert(conn);
             // workers
-            new Account("marek.zielony@kapiekapie.com", "marek1981").insert(conn);
-            new Account("anna.kowalska@zwarcie.com",    "Burek123").insert(conn);
-            new Account("piotr.nowak@drzazga.com",      "TajneHaslo55").insert(conn);
+            new Account("w","w", Account.UserType.WORKER).insert(conn);
+            new Account("marek.zielony@kapiekapie.com", "marek1981", Account.UserType.WORKER).insert(conn);
+            new Account("anna.kowalska@zwarcie.com",    "Burek123", Account.UserType.WORKER).insert(conn);
+            new Account("piotr.nowak@drzazga.com",      "TajneHaslo55", Account.UserType.WORKER).insert(conn);
 
             // 2) Rooms
             System.out.println(" • Inserting rooms");
@@ -43,6 +48,11 @@ public class DataSeeder {
 
             // 3) Residents + assignments
             System.out.println(" • Inserting residents & room assignments");
+            Integer idTest = new Resident(
+                    "r", "Test", "Testowy", r350a
+            ).insert(conn);
+            new ResidentInRoom(r101a, idTest).insert(conn);
+
             Integer idMaria = new Resident(
                     "maria.curie@pw.edu.pl", "Maria", "Curie", r101a
             ).insert(conn);
@@ -64,7 +74,7 @@ public class DataSeeder {
             new WorkerFunction("Elektryk").insert(conn);
             new WorkerFunction("Stolarz").insert(conn);
 
-            // 5) Workers
+//             5) Workers
             System.out.println(" • Inserting workers");
             Integer w1 = new Worker(
                     "marek.zielony@kapiekapie.com", "Marek", "Zielony", "Hydraulik"
@@ -74,6 +84,9 @@ public class DataSeeder {
             ).insert(conn);
             Integer w3 = new Worker(
                     "piotr.nowak@drzazga.com", "Piotr", "Nowak", "Stolarz"
+            ).insert(conn);
+            Integer w0 = new Worker(
+                    "w", "Worker", "Testowy", "Stolarz"
             ).insert(conn);
 
             // 6) Defects

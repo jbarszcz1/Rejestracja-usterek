@@ -1,4 +1,5 @@
 package org.example;
+import javax.swing.plaf.nimbus.State;
 import java.sql.*;
 
 /*
@@ -33,7 +34,8 @@ public class DatabaseManager {
             // Table Account
             String createAccountsTable = "CREATE TABLE IF NOT EXISTS accounts (" +
                     "email VARCHAR(100) PRIMARY KEY," +
-                    "password VARCHAR(100) NOT NULL" +
+                    "password VARCHAR(100) NOT NULL," +
+                    "user_type VARCHAR(50) NOT NULL" +
                     ")";
             stmt.execute(createAccountsTable);
 
@@ -64,6 +66,16 @@ public class DatabaseManager {
                     "func_name VARCHAR(100) PRIMARY KEY" +
                     ")";
             stmt.execute(createWorkerFuncTable);
+
+            // Table Admins
+            String createAdminsTable = "CREATE TABLE IF NOT EXISTS admins (" +
+                    "admin_id SERIAL PRIMARY KEY," +
+                    "email VARCHAR(100) UNIQUE NOT NULL," +
+                    "first_name VARCHAR(50) NOT NULL," +
+                    "name VARCHAR(50) NOT NULL," +
+                    "FOREIGN KEY (email) REFERENCES accounts(email)" +
+                    ")";
+            stmt.execute(createAdminsTable);
 
             // Table Workers
             String createWorkersTable = "CREATE TABLE IF NOT EXISTS workers (" +
@@ -122,6 +134,51 @@ public class DatabaseManager {
         }
     }
 
+    public static boolean checkIfBaseEmpty(Connection conn) {
+        String[] tablesToCheck = {"rooms", "accounts", "workers", "defects", "registrations", "residents_in_rooms"};
+        try (Statement stmt = conn.createStatement()) {
+            for (String table : tablesToCheck) {
+                String sql = "SELECT COUNT(*) FROM " + table;
+                try (ResultSet rs = stmt.executeQuery(sql)) {
+                    if (rs.next() && rs.getInt(1) > 0){
+                        return false;
+                    }
+                }
+            }
+        }
+        catch (SQLException e) {
+            System.out.println("Error while checking if tables empty: " + e.getMessage());
+        }
+        return true;
+    }
+
+    public static void clearTables(Connection conn) {
+        String[] tables = {
+                "registrations",
+                "residents_in_rooms",
+                "workers",
+                "defects",
+                "residents",
+                "rooms",
+                "accounts",
+                "worker_functions",
+        };
+        try(Statement stmt = conn.createStatement()){
+            stmt.execute("SET session_replication_role = 'replica';");
+
+            for (String table : tables) {
+                stmt.executeUpdate("TRUNCATE TABLE " + table + " RESTART IDENTITY CASCADE;"); // CASCADE - relations
+            }
+
+            stmt.execute("SET session_replication_role = 'origin';");
+
+            System.out.println("Tables cleared successfully!");
+        }
+        catch (SQLException e) {
+            System.out.println("Error while clearing tables: " + e.getMessage());
+        }
+    }
+
     /*
      Closing connection with database
      */
@@ -135,4 +192,6 @@ public class DatabaseManager {
             }
         }
     }
+
+
 }
