@@ -37,4 +37,17 @@ public class Worker {
         }
         return null;
     }
+    public static int fetchIdByEmail(Connection conn, String email) {
+        String sql = "SELECT worker_id FROM workers WHERE email = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt("worker_id");
+            }
+        } catch (SQLException e) {
+            System.err.println("Worker.fetchIdByEmail error: " + e.getMessage());
+        }
+        return -1;
+    }
+
 }

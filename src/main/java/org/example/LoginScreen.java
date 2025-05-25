@@ -37,7 +37,11 @@ public class LoginScreen extends JFrame {
                 switch (userType) {
                     case ADMIN -> new AdminWindow(conn);
                     case RESIDENT -> new AppWindow(conn);
-                    case WORKER -> new WorkerWindow(conn);
+                    case WORKER -> {
+                        int workerId = Worker.fetchIdByEmail(conn, email);
+                        new WorkerWindow(conn, workerId);
+                    }
+
                 }
 
             } else {
