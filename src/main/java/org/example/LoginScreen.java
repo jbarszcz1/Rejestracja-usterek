@@ -10,7 +10,7 @@ public class LoginScreen extends JFrame {
     private JPasswordField passwordField;
     private JLabel statusLabel;
 
-    public LoginScreen(Connection conn, Runnable onLoginSuccess) {
+    public LoginScreen(Connection conn) {
         setTitle("Logowanie");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(300, 180);
@@ -29,10 +29,21 @@ public class LoginScreen extends JFrame {
             String email = emailField.getText();
             String password = new String(passwordField.getPassword());
 
-            // Użycie Accounts.match zamiast Resident.match
-            if (Account.match(conn, email, password)) {
-                dispose(); // zamknij okno logowania
-                onLoginSuccess.run(); // otwórz AppWindow
+            Account.UserType userType = Account.getUserTypeIfMatch(conn, email, password);
+
+            if (userType != null) {
+                dispose(); // close login screen
+
+                switch (userType) {
+                    case ADMIN -> new AdminWindow(conn);
+                    case RESIDENT -> new AppWindow(conn);
+                    case WORKER -> {
+                        int workerId = Worker.fetchIdByEmail(conn, email);
+                        new WorkerWindow(conn, workerId);
+                    }
+
+                }
+
             } else {
                 statusLabel.setText("❌ Błędny email lub hasło");
             }
@@ -43,7 +54,8 @@ public class LoginScreen extends JFrame {
         statusLabel.setForeground(Color.RED);
         add(statusLabel);
 
-        setLocationRelativeTo(null); // wyśrodkuj
+        setLocationRelativeTo(null);
         setVisible(true);
     }
+
 }
