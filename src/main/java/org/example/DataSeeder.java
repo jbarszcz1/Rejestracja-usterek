@@ -110,9 +110,21 @@ public class DataSeeder {
             ).insert(conn);
 
             new Registration(
-                    idMaryla, "Zepsute drzwi",    null,
+                    idMaryla, "Zepsute drzwi",    w0,
                     LocalDate.now(), k2,
                     "/images/24209.jpg",          "Zepsuly się drzwi do kuchni."
+            ).insert(conn);
+
+            new Registration(
+                    idMaryla, "Zepsute krzeslo",    w0,
+                    LocalDate.now(), k2,
+                    "/images/24206.jpg",          "Zepsulo sie krzeslo kuchni."
+            ).insert(conn);
+
+            new Registration(
+                    idMaryla, "Zepsuty stol",    w0,
+                    LocalDate.now(), k2,
+                    "/images/24222.jpg",          "Oberwana noga od stolu."
             ).insert(conn);
 
             System.out.println("Data seeding completed successfully");
