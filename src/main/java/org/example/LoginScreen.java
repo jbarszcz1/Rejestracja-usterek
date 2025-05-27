@@ -22,53 +22,86 @@ public class LoginScreen extends JFrame {
         setTitle("Logowanie");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(800, 600);
+        setResizable(false); // Zablokuj zmianę rozmiaru okna
+
+        // Tło
         ImageIcon originalIcon = new ImageIcon("tlo.png");
         Image scaledImage = originalIcon.getImage().getScaledInstance(800, 600, Image.SCALE_SMOOTH);
-        ImageIcon backgroundIcon = new ImageIcon(scaledImage);
+        JLabel backgroundLabel = new JLabel(new ImageIcon(scaledImage));
+        backgroundLabel.setLayout(null); // Wyłącz menedżer układu
 
-        JLabel backgroundLabel = new JLabel(backgroundIcon);
-        backgroundLabel.setLayout(new GridLayout(4, 2, 5, 5));
-        setContentPane(backgroundLabel); // <- ustawiamy jako tło
+        // Ręczne pozycjonowanie komponentów
+        JLabel logLabel = new JLabel("Logowanie");
+        logLabel.setBounds(500, 100, 200, 40);
+        logLabel.setForeground(Color.BLACK);
+        logLabel.setFont(new Font("Georgia", Font.PLAIN, 35));
 
-        add(new JLabel("Email:"));
+        JLabel emailLabel = new JLabel("Email:");
+        emailLabel.setBounds(450, 180, 100, 25); // x, y, width, height
+        emailLabel.setForeground(Color.BLACK);
+        emailLabel.setFont(new Font("Georgia", Font.PLAIN, 25));
+
         emailField = new JTextField();
-        add(emailField);
+        emailField.setBounds(540, 180, 180, 30);
 
-        add(new JLabel("Hasło:"));
+        JLabel passwordLabel = new JLabel("Hasło:");
+        passwordLabel.setBounds(450, 230, 100, 25);
+        passwordLabel.setForeground(Color.BLACK);
+        passwordLabel.setFont(new Font("Georgia", Font.PLAIN, 25));
+
         passwordField = new JPasswordField();
-        add(passwordField);
+        passwordField.setBounds(540, 230, 180, 30);
 
         JButton loginButton = new JButton("Zaloguj");
-        loginButton.addActionListener((ActionEvent e) -> {
-            String email = emailField.getText();
-            String password = new String(passwordField.getPassword());
+        loginButton.setBounds(465, 350, 250, 35);
+        loginButton.setForeground(Color.BLACK);
+        loginButton.setFont(new Font("Georgia", Font.PLAIN, 25));
 
-            Account.UserType userType = getUserTypeIfMatch(email, password);
+// Przezroczystość i brak niebieskiego tła
+        loginButton.setContentAreaFilled(false);
+        loginButton.setOpaque(false);
+        //loginButton.setBorderPainted(false); // opcjonalnie: bez ramki
 
-            if (userType != null) {
-                dispose(); // close login screen
-
-                switch (userType) {
-                    case ADMIN -> new AdminWindow(connection);
-                    case RESIDENT -> new AppWindow(connection);
-                    case WORKER -> {
-                        int workerId = Worker.fetchIdByEmail(connection, email);
-                        new WorkerWindow(connection, workerId);
-                    }
-                }
-
-            } else {
-                statusLabel.setText("❌ Błędny email lub hasło");
-            }
-        });
-        add(loginButton);
+        loginButton.addActionListener((ActionEvent e) -> performLogin());
 
         statusLabel = new JLabel("");
+        statusLabel.setBounds(450, 400, 250, 20);
         statusLabel.setForeground(Color.RED);
-        add(statusLabel);
 
+        // Dodawanie komponentów do tła
+        backgroundLabel.add(emailLabel);
+        backgroundLabel.add(emailField);
+        backgroundLabel.add(passwordLabel);
+        backgroundLabel.add(passwordField);
+        backgroundLabel.add(loginButton);
+        backgroundLabel.add(statusLabel);
+        backgroundLabel.add(logLabel);
+
+        setContentPane(backgroundLabel);
         setLocationRelativeTo(null);
         setVisible(true);
+    }
+
+    private void performLogin() {
+        String email = emailField.getText();
+        String password = new String(passwordField.getPassword());
+
+        Account.UserType userType = getUserTypeIfMatch(email, password);
+
+        if (userType != null) {
+            dispose();
+
+            switch (userType) {
+                case ADMIN -> new AdminWindow(connection);
+                case RESIDENT -> new AppWindow(connection);
+                case WORKER -> {
+                    int workerId = Worker.fetchIdByEmail(connection, email);
+                    new WorkerWindow(connection, workerId);
+                }
+            }
+        } else {
+            statusLabel.setText("❌ Błędny email lub hasło");
+        }
     }
 
     private Account.UserType getUserTypeIfMatch(String email, String password) {
