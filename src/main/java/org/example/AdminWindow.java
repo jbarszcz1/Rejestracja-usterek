@@ -9,6 +9,7 @@ import java.sql.*;
 import java.util.*;
 import java.util.List;
 
+import com.formdev.flatlaf.FlatLightLaf;
 import org.example.Account;
 
 public class AdminWindow extends JFrame {
@@ -18,49 +19,103 @@ public class AdminWindow extends JFrame {
     public AdminWindow(Connection conn) {
         this.connection = conn;
         setTitle("Admin Panel");
-        setSize(800, 600);
+        setSize(1400, 600);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.addTab("Residents", createResidentsPanel());
-        tabbedPane.addTab("Workers", createWorkersPanel());
-        tabbedPane.addTab("Worker Functions", createWorkerFunctionsPanel());
-        tabbedPane.addTab("Rooms", createRoomsPanel());
-        tabbedPane.addTab("Defects", createDefectsPanel());
-        tabbedPane.addTab("Registrations", createRegistrationsPanel());
+        tabbedPane.addTab("Mieszkańcy", createResidentsPanel());
+        tabbedPane.addTab("Pracownicy", createWorkersPanel());
+        tabbedPane.addTab("Funkcje Pracowników", createWorkerFunctionsPanel());
+        tabbedPane.addTab("Pokoje", createRoomsPanel());
+        tabbedPane.addTab("Kategorie usterek", createDefectsPanel());
+        tabbedPane.addTab("Zgłoszenia", createRegistrationsPanel());
+        tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 18));  // Bigger, bold font for tabs
 
         add(tabbedPane);
         setVisible(true);
+
+        try {
+            UIManager.setLookAndFeel(new FlatLightLaf());
+        } catch (Exception ex) {
+            System.err.println("Failed to initialize LaF");
+        }
+
     }
 
     // Residents panel
     private JPanel createResidentsPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        String[] columns = {"User ID", "Email", "First Name", "Last Name", "Room Number", "Room ID"};
+        String[] columns = {"ID Mieszkańca", "Email", "Imię", "Nazwisko", "Pokój", "Room ID"};
         DefaultTableModel model = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false; // Disable editing
+                return false;
             }
         };
-
+        JLabel titleLabel = new JLabel("Mieszkańcy");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panel.add(titleLabel, BorderLayout.NORTH);
         JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
+        table.setRowHeight(24);
+
+        // Zebra striping
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+                if (isSelected) {
+                    c.setBackground(table.getSelectionBackground());
+                    c.setForeground(table.getSelectionForeground());
+                } else {
+                    c.setBackground(row % 2 == 0 ? new Color(245, 245, 245) : Color.WHITE);
+                    c.setForeground(table.getForeground());
+                }
+
+                return c;
+            }
+        });
+
 
         // Hide Room ID column
         table.getColumnModel().getColumn(5).setMinWidth(0);
         table.getColumnModel().getColumn(5).setMaxWidth(0);
         table.getColumnModel().getColumn(5).setWidth(0);
-        table.getColumnModel().getColumn(5).setPreferredWidth(0);
+        table.setRowHeight(28);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 15));
 
         JScrollPane scrollPane = new JScrollPane(table);
         loadResidents(model);
 
-        JPanel buttonPanel = new JPanel();
-        JButton addBtn = new JButton("Add");
-        JButton editBtn = new JButton("Edit");
-        JButton deleteBtn = new JButton("Delete");
+        // Buttons
+        JButton addBtn = new JButton("Dodaj");
+        addBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        addBtn.setBackground(new Color(76, 175, 80));  // Green
+        addBtn.setForeground(Color.WHITE);
+        addBtn.setFocusPainted(false);
+
+        JButton editBtn = new JButton("Edytuj");
+        editBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        editBtn.setBackground(new Color(33, 150, 243)); // Blue
+        editBtn.setForeground(Color.WHITE);
+        editBtn.setFocusPainted(false);
+
+        JButton deleteBtn = new JButton("Usuń");
+        deleteBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        deleteBtn.setBackground(new Color(244, 67, 54)); // Red
+        deleteBtn.setForeground(Color.WHITE);
+        deleteBtn.setFocusPainted(false);
+
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         buttonPanel.add(addBtn);
         buttonPanel.add(editBtn);
         buttonPanel.add(deleteBtn);
@@ -68,6 +123,7 @@ public class AdminWindow extends JFrame {
         panel.add(scrollPane, BorderLayout.CENTER);
         panel.add(buttonPanel, BorderLayout.SOUTH);
 
+        // Button actions (same as your original)
         addBtn.addActionListener(e -> showResidentForm(null, model));
         editBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
@@ -75,7 +131,7 @@ public class AdminWindow extends JFrame {
                 Vector<?> rowData = (Vector<?>) model.getDataVector().elementAt(row);
                 showResidentForm(rowData, model);
             } else {
-                JOptionPane.showMessageDialog(this, "Select a resident to edit.");
+                JOptionPane.showMessageDialog(this, "Wybierz mieszkańca do edycji.");
             }
         });
 
@@ -84,25 +140,20 @@ public class AdminWindow extends JFrame {
             if (row >= 0) {
                 int confirm = JOptionPane.showConfirmDialog(
                         this,
-                        "Are you sure you want to delete this resident?",
-                        "Confirm Deletion",
+                        "Czy na pewno usunąć tego mieszkańca?",
+                        "Tak, wywalamy gościa",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.WARNING_MESSAGE
                 );
-
-                if (confirm != JOptionPane.YES_OPTION) {
-                    return; // Cancel deletion
-                }
+                if (confirm != JOptionPane.YES_OPTION) return;
 
                 int userId = Integer.parseInt(model.getValueAt(row, 0).toString());
                 String email = model.getValueAt(row, 1).toString();
                 try {
-                    // Delete resident
                     try (PreparedStatement ps = connection.prepareStatement("DELETE FROM residents WHERE user_id = ?")) {
                         ps.setInt(1, userId);
                         ps.executeUpdate();
                     }
-                    // Also delete from accounts
                     try (PreparedStatement ps = connection.prepareStatement("DELETE FROM accounts WHERE email = ?")) {
                         ps.setString(1, email);
                         ps.executeUpdate();
@@ -116,6 +167,7 @@ public class AdminWindow extends JFrame {
 
         return panel;
     }
+
 
     private void loadResidents(DefaultTableModel model) {
         model.setRowCount(0);
@@ -188,27 +240,27 @@ public class AdminWindow extends JFrame {
         formPanel.add(emailField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(new JLabel("First Name:"), gbc);
+        formPanel.add(new JLabel("Imię:"), gbc);
         gbc.gridx = 1;
         formPanel.add(firstNameField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 2;
-        formPanel.add(new JLabel("Last Name:"), gbc);
+        formPanel.add(new JLabel("Nazwisko:"), gbc);
         gbc.gridx = 1;
         formPanel.add(lastNameField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 3;
-        formPanel.add(new JLabel("Room:"), gbc);
+        formPanel.add(new JLabel("Pokój:"), gbc);
         gbc.gridx = 1;
         formPanel.add(roomComboBox, gbc);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton okButton = new JButton("OK");
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new JButton("Anuluj");
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
 
-        JDialog dialog = new JDialog(this, isEdit ? "Edit Resident" : "Add Resident", true);
+        JDialog dialog = new JDialog(this, isEdit ? "Edytuj Mieszkańca" : "Dodaj Mieszkańca", true);
         dialog.getContentPane().setLayout(new BorderLayout(10, 10));
         dialog.getContentPane().add(formPanel, BorderLayout.CENTER);
         dialog.getContentPane().add(buttonPanel, BorderLayout.SOUTH);
@@ -221,7 +273,7 @@ public class AdminWindow extends JFrame {
         okButton.addActionListener(e -> {
             if (emailField.getText().trim().isEmpty() || firstNameField.getText().trim().isEmpty()
                     || lastNameField.getText().trim().isEmpty() || roomComboBox.getSelectedIndex() < 0) {
-                JOptionPane.showMessageDialog(dialog, "Please fill in all fields and select a room.", "Validation", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Proszę wypełnić wszystkie pola i wybrać pokój.", "Walidacja", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             confirmed[0] = true;
@@ -255,7 +307,7 @@ public class AdminWindow extends JFrame {
                             checkEmail.setString(1, newEmail);
                             try (ResultSet rs = checkEmail.executeQuery()) {
                                 if (rs.next()) {
-                                    JOptionPane.showMessageDialog(this, "Email already exists. Choose another one.", "Error", JOptionPane.ERROR_MESSAGE);
+                                    JOptionPane.showMessageDialog(this, "Email już istnieje. Użyj innego.", "Błąd", JOptionPane.ERROR_MESSAGE);
                                     connection.rollback();
                                     return;
                                 }
@@ -344,9 +396,15 @@ public class AdminWindow extends JFrame {
 
     // Placeholder panels for other tabs
     private JPanel createWorkersPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        String[] columns = {"Worker ID", "Email", "First Name", "Last Name", "Worker Function"};
+        JLabel titleLabel = new JLabel("Pracownicy");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panel.add(titleLabel, BorderLayout.NORTH);
+
+        String[] columns = {"ID Pracownika", "Email", "Imię", "Nazwisko", "Funkcja"};
         DefaultTableModel model = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
@@ -356,19 +414,57 @@ public class AdminWindow extends JFrame {
 
         JTable table = new JTable(model);
 
-        // Hide Worker ID column (optional)
-        table.getColumnModel().getColumn(0).setMinWidth(0);
-        table.getColumnModel().getColumn(0).setMaxWidth(0);
-        table.getColumnModel().getColumn(0).setWidth(0);
-        table.getColumnModel().getColumn(0).setPreferredWidth(0);
+        // Hide Worker ID column
+        TableColumn idColumn = table.getColumnModel().getColumn(0);
+        idColumn.setMinWidth(0);
+        idColumn.setMaxWidth(0);
+        idColumn.setWidth(0);
+        idColumn.setPreferredWidth(0);
+
+        table.setAutoCreateRowSorter(true);
+        table.setRowHeight(28);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 15));
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                if (isSelected) {
+                    c.setBackground(table.getSelectionBackground());
+                    c.setForeground(table.getSelectionForeground());
+                } else {
+                    c.setBackground(row % 2 == 0 ? new Color(245, 245, 245) : Color.WHITE);
+                    c.setForeground(table.getForeground());
+                }
+                return c;
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(table);
         loadWorkers(model);
 
-        JPanel buttonPanel = new JPanel();
-        JButton addBtn = new JButton("Add");
-        JButton editBtn = new JButton("Edit");
-        JButton deleteBtn = new JButton("Delete");
+        JButton addBtn = new JButton("Dodaj");
+        JButton editBtn = new JButton("Edytuj");
+        JButton deleteBtn = new JButton("Usuń");
+
+        addBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        addBtn.setBackground(new Color(76, 175, 80));
+        addBtn.setForeground(Color.WHITE);
+        addBtn.setFocusPainted(false);
+
+        editBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        editBtn.setBackground(new Color(33, 150, 243));
+        editBtn.setForeground(Color.WHITE);
+        editBtn.setFocusPainted(false);
+
+        deleteBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        deleteBtn.setBackground(new Color(244, 67, 54));
+        deleteBtn.setForeground(Color.WHITE);
+        deleteBtn.setFocusPainted(false);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         buttonPanel.add(addBtn);
         buttonPanel.add(editBtn);
         buttonPanel.add(deleteBtn);
@@ -377,29 +473,33 @@ public class AdminWindow extends JFrame {
         panel.add(buttonPanel, BorderLayout.SOUTH);
 
         addBtn.addActionListener(e -> showWorkerForm(null, model));
+
         editBtn.addActionListener(e -> {
-            int row = table.getSelectedRow();
-            if (row >= 0) {
-                Vector<?> rowData = (Vector<?>) model.getDataVector().elementAt(row);
+            int viewRow = table.getSelectedRow();
+            if (viewRow >= 0) {
+                int modelRow = table.convertRowIndexToModel(viewRow);
+                Vector<?> rowData = (Vector<?>) model.getDataVector().elementAt(modelRow);
                 showWorkerForm(rowData, model);
             } else {
-                JOptionPane.showMessageDialog(this, "Select a worker to edit.");
+                JOptionPane.showMessageDialog(this, "Wybierz pracownika do edycji.");
             }
         });
+
         deleteBtn.addActionListener(e -> {
-            int row = table.getSelectedRow();
-            if (row >= 0) {
+            int viewRow = table.getSelectedRow();
+            if (viewRow >= 0) {
+                int modelRow = table.convertRowIndexToModel(viewRow);
+                int workerId = Integer.parseInt(model.getValueAt(modelRow, 0).toString());
                 int confirm = JOptionPane.showConfirmDialog(this,
-                        "Are you sure you want to delete this worker?",
-                        "Confirm Deletion",
+                        "Czy na pewno chcesz usunąć tego pracownika?",
+                        "Potwierdzenie",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.WARNING_MESSAGE);
                 if (confirm == JOptionPane.YES_OPTION) {
-                    int workerId = Integer.parseInt(model.getValueAt(row, 0).toString());
                     try (PreparedStatement ps = connection.prepareStatement("DELETE FROM workers WHERE worker_id = ?")) {
                         ps.setInt(1, workerId);
                         ps.executeUpdate();
-                        model.removeRow(row);
+                        model.removeRow(modelRow);
                     } catch (Exception ex) {
                         JOptionPane.showMessageDialog(this, "Error deleting worker: " + ex.getMessage());
                     }
@@ -409,6 +509,7 @@ public class AdminWindow extends JFrame {
 
         return panel;
     }
+
 
     private void loadWorkers(DefaultTableModel model) {
         model.setRowCount(0);
@@ -431,6 +532,7 @@ public class AdminWindow extends JFrame {
 
     private void showWorkerForm(Vector<?> rowData, DefaultTableModel model) {
         boolean isEdit = rowData != null;
+        Integer workerId = null;
 
         JTextField emailField = new JTextField(20);
         JTextField firstNameField = new JTextField(20);
@@ -440,8 +542,8 @@ public class AdminWindow extends JFrame {
         JComboBox<String> funcComboBox = new JComboBox<>(workerFuncs.toArray(new String[0]));
 
         if (isEdit) {
+            workerId = Integer.parseInt(rowData.get(0).toString());
             emailField.setText(rowData.get(1).toString());
-            emailField.setEnabled(false);  // Email PK, don't edit
             firstNameField.setText(rowData.get(2).toString());
             lastNameField.setText(rowData.get(3).toString());
             funcComboBox.setSelectedItem(rowData.get(4).toString());
@@ -458,17 +560,17 @@ public class AdminWindow extends JFrame {
         formPanel.add(emailField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(new JLabel("First Name:"), gbc);
+        formPanel.add(new JLabel("Imię:"), gbc);
         gbc.gridx = 1;
         formPanel.add(firstNameField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 2;
-        formPanel.add(new JLabel("Last Name:"), gbc);
+        formPanel.add(new JLabel("Nazwisko:"), gbc);
         gbc.gridx = 1;
         formPanel.add(lastNameField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 3;
-        formPanel.add(new JLabel("Worker Function:"), gbc);
+        formPanel.add(new JLabel("Funkcja:"), gbc);
         gbc.gridx = 1;
         formPanel.add(funcComboBox, gbc);
 
@@ -478,7 +580,7 @@ public class AdminWindow extends JFrame {
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
 
-        JDialog dialog = new JDialog(this, isEdit ? "Edit Worker" : "Add Worker", true);
+        JDialog dialog = new JDialog(this, isEdit ? "Edytuj Pracownika" : "Dodaj Pracownika", true);
         dialog.getContentPane().setLayout(new BorderLayout(10, 10));
         dialog.getContentPane().add(formPanel, BorderLayout.CENTER);
         dialog.getContentPane().add(buttonPanel, BorderLayout.SOUTH);
@@ -489,18 +591,9 @@ public class AdminWindow extends JFrame {
         final boolean[] confirmed = {false};
 
         okButton.addActionListener(e -> {
-            if (emailField.getText().trim().isEmpty() || firstNameField.getText().trim().isEmpty() || lastNameField.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Please fill in all fields", "Validation", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            if (funcComboBox.getSelectedItem() == null) {
-                JOptionPane.showMessageDialog(dialog, "Please select a worker function", "Validation", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
             confirmed[0] = true;
             dialog.dispose();
         });
-
         cancelButton.addActionListener(e -> dialog.dispose());
 
         dialog.setVisible(true);
@@ -514,25 +607,37 @@ public class AdminWindow extends JFrame {
             String workerFunc = funcComboBox.getSelectedItem().toString();
 
             if (isEdit) {
-                String updateSql = "UPDATE workers SET first_name = ?, name = ?, worker_func = ? WHERE email = ?";
+                String updateSql = "UPDATE workers SET email = ?, first_name = ?, name = ?, worker_func = ? WHERE worker_id = ?";
                 try (PreparedStatement ps = connection.prepareStatement(updateSql)) {
-                    ps.setString(1, firstName);
-                    ps.setString(2, lastName);
-                    ps.setString(3, workerFunc);
-                    ps.setString(4, email);
+                    ps.setString(1, email);
+                    ps.setString(2, firstName);
+                    ps.setString(3, lastName);
+                    ps.setString(4, workerFunc);
+                    ps.setInt(5, workerId);
                     ps.executeUpdate();
                 }
+
+                String oldEmail = rowData.get(1).toString();
+                if (!oldEmail.equals(email)) {
+                    String updateAccountSql = "UPDATE accounts SET email = ? WHERE email = ?";
+                    try (PreparedStatement ps = connection.prepareStatement(updateAccountSql)) {
+                        ps.setString(1, email);
+                        ps.setString(2, oldEmail);
+                        ps.executeUpdate();
+                    }
+                }
+
             } else {
-                // Also insert into accounts table for the worker
                 connection.setAutoCommit(false);
                 try {
                     String insertAccountSql = "INSERT INTO accounts (email, password, user_type) VALUES (?, ?, ?)";
                     try (PreparedStatement ps = connection.prepareStatement(insertAccountSql)) {
                         ps.setString(1, email);
-                        ps.setString(2, "defaultPassword"); // You may want to set a real password
+                        ps.setString(2, "defaultPassword");
                         ps.setString(3, "worker");
                         ps.executeUpdate();
                     }
+
                     String insertWorkerSql = "INSERT INTO workers (email, first_name, name, worker_func) VALUES (?, ?, ?, ?)";
                     try (PreparedStatement ps = connection.prepareStatement(insertWorkerSql)) {
                         ps.setString(1, email);
@@ -541,6 +646,7 @@ public class AdminWindow extends JFrame {
                         ps.setString(4, workerFunc);
                         ps.executeUpdate();
                     }
+
                     connection.commit();
                 } catch (Exception ex) {
                     connection.rollback();
@@ -549,6 +655,7 @@ public class AdminWindow extends JFrame {
                     connection.setAutoCommit(true);
                 }
             }
+
             loadWorkers(model);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Error saving worker: " + ex.getMessage());
@@ -557,9 +664,15 @@ public class AdminWindow extends JFrame {
 
 
     private JPanel createRoomsPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        String[] columns = {"Room ID", "Room Name", "Segment", "Floor"};
+        JLabel titleLabel = new JLabel("Pokoje");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panel.add(titleLabel, BorderLayout.NORTH);
+
+        String[] columns = {"ID Pokoju", "Pokój", "Segment", "Piętro"};
         DefaultTableModel model = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
@@ -568,6 +681,26 @@ public class AdminWindow extends JFrame {
         };
 
         JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
+        table.setRowHeight(28);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 15));
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                if (isSelected) {
+                    c.setBackground(table.getSelectionBackground());
+                    c.setForeground(table.getSelectionForeground());
+                } else {
+                    c.setBackground(row % 2 == 0 ? new Color(245, 245, 245) : Color.WHITE);
+                    c.setForeground(table.getForeground());
+                }
+                return c;
+            }
+        });
 
         // Hide Room ID column
         table.getColumnModel().getColumn(0).setMinWidth(0);
@@ -576,55 +709,65 @@ public class AdminWindow extends JFrame {
         table.getColumnModel().getColumn(0).setPreferredWidth(0);
 
         JScrollPane scrollPane = new JScrollPane(table);
-        loadRooms(model);
+        panel.add(scrollPane, BorderLayout.CENTER);
 
-        JPanel buttonPanel = new JPanel();
-        JButton addBtn = new JButton("Add");
-        JButton editBtn = new JButton("Edit");
-        JButton deleteBtn = new JButton("Delete");
+        JButton addBtn = new JButton("Dodaj");
+        JButton editBtn = new JButton("Edytuj");
+        JButton deleteBtn = new JButton("Usuń");
+
+        for (JButton btn : new JButton[]{addBtn, editBtn, deleteBtn}) {
+            btn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+            btn.setForeground(Color.WHITE);
+            btn.setFocusPainted(false);
+        }
+
+        addBtn.setBackground(new Color(76, 175, 80));
+        editBtn.setBackground(new Color(33, 150, 243));
+        deleteBtn.setBackground(new Color(244, 67, 54));
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         buttonPanel.add(addBtn);
         buttonPanel.add(editBtn);
         buttonPanel.add(deleteBtn);
 
-        panel.add(scrollPane, BorderLayout.CENTER);
         panel.add(buttonPanel, BorderLayout.SOUTH);
+
+        loadRooms(model);
 
         addBtn.addActionListener(e -> showRoomForm(null, model));
         editBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                Vector<?> rowData = (Vector<?>) model.getDataVector().elementAt(row);
+                int modelRow = table.convertRowIndexToModel(row);
+                Vector<?> rowData = (Vector<?>) model.getDataVector().elementAt(modelRow);
                 showRoomForm(rowData, model);
             } else {
-                JOptionPane.showMessageDialog(this, "Select a room to edit.");
+                JOptionPane.showMessageDialog(panel, "Wybierz pokój do edycji.");
             }
         });
 
         deleteBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
+                int modelRow = table.convertRowIndexToModel(row);
                 int confirm = JOptionPane.showConfirmDialog(
-                        this,
-                        "Are you sure you want to delete this room?",
-                        "Confirm Deletion",
+                        panel,
+                        "Czy na pewno chcesz usunąć ten pokój?",
+                        "Wywalanie pokoju",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.WARNING_MESSAGE
                 );
 
-                if (confirm != JOptionPane.YES_OPTION) {
-                    return;
-                }
+                if (confirm == JOptionPane.YES_OPTION) {
+                    int roomId = Integer.parseInt(model.getValueAt(modelRow, 0).toString());
 
-                int roomId = Integer.parseInt(model.getValueAt(row, 0).toString());
-
-                try {
                     try (PreparedStatement ps = connection.prepareStatement("DELETE FROM rooms WHERE room_id = ?")) {
                         ps.setInt(1, roomId);
                         ps.executeUpdate();
+                        model.removeRow(modelRow);
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(panel, "Error deleting room: " + ex.getMessage());
                     }
-                    model.removeRow(row);
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(this, "Error deleting room: " + ex.getMessage());
                 }
             }
         });
@@ -652,7 +795,6 @@ public class AdminWindow extends JFrame {
 
     private void showRoomForm(Vector<?> rowData, DefaultTableModel model) {
         boolean isEdit = rowData != null;
-
         JTextField nameField = new JTextField(20);
         JTextField segmentField = new JTextField(20);
         JSpinner floorSpinner = new JSpinner(new SpinnerNumberModel(1, 1, 100, 1));
@@ -669,7 +811,7 @@ public class AdminWindow extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(new JLabel("Room Name:"), gbc);
+        formPanel.add(new JLabel("Numer pokoju:"), gbc);
         gbc.gridx = 1;
         formPanel.add(nameField, gbc);
 
@@ -679,17 +821,17 @@ public class AdminWindow extends JFrame {
         formPanel.add(segmentField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 2;
-        formPanel.add(new JLabel("Floor Number:"), gbc);
+        formPanel.add(new JLabel("Pietro:"), gbc);
         gbc.gridx = 1;
         formPanel.add(floorSpinner, gbc);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton okButton = new JButton("OK");
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new JButton("Anuluj");
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
 
-        JDialog dialog = new JDialog(this, isEdit ? "Edit Room" : "Add Room", true);
+        JDialog dialog = new JDialog(this, isEdit ? "Edytuj pokój" : "Dodaj pokój", true);
         dialog.getContentPane().setLayout(new BorderLayout(10, 10));
         dialog.getContentPane().add(formPanel, BorderLayout.CENTER);
         dialog.getContentPane().add(buttonPanel, BorderLayout.SOUTH);
@@ -701,7 +843,7 @@ public class AdminWindow extends JFrame {
 
         okButton.addActionListener(e -> {
             if (nameField.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Please fill in the room name", "Validation", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Proszę wypełnić numer pokoju", "Walidacja", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             confirmed[0] = true;
@@ -746,10 +888,12 @@ public class AdminWindow extends JFrame {
     }
 
 
-    private JPanel createDefectsPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
 
-        String[] columns = {"Defect Name", "Worker Function"};
+    private JPanel createDefectsPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        String[] columns = {"Nazwa", "Kategoria"};
         DefaultTableModel model = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
@@ -757,14 +901,58 @@ public class AdminWindow extends JFrame {
             }
         };
 
+        JLabel titleLabel = new JLabel("Kategorie Usterek");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panel.add(titleLabel, BorderLayout.NORTH);
+
         JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
+        table.setRowHeight(28);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 15));
+        table.getTableHeader().setReorderingAllowed(false);
+
+        // Zebra striping
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int col) {
+                Component c = super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, col);
+                if (isSelected) {
+                    c.setBackground(tbl.getSelectionBackground());
+                    c.setForeground(tbl.getSelectionForeground());
+                } else {
+                    c.setBackground(row % 2 == 0 ? new Color(245, 245, 245) : Color.WHITE);
+                    c.setForeground(tbl.getForeground());
+                }
+                return c;
+            }
+        });
+
         JScrollPane scrollPane = new JScrollPane(table);
         loadDefects(model);
 
-        JPanel buttonPanel = new JPanel();
-        JButton addBtn = new JButton("Add");
-        JButton editBtn = new JButton("Edit");
-        JButton deleteBtn = new JButton("Delete");
+        JButton addBtn = new JButton("Dodaj");
+        addBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        addBtn.setBackground(new Color(76, 175, 80)); // Green
+        addBtn.setForeground(Color.WHITE);
+        addBtn.setFocusPainted(false);
+
+        JButton editBtn = new JButton("Edytuj");
+        editBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        editBtn.setBackground(new Color(33, 150, 243)); // Blue
+        editBtn.setForeground(Color.WHITE);
+        editBtn.setFocusPainted(false);
+
+        JButton deleteBtn = new JButton("Usuń");
+        deleteBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        deleteBtn.setBackground(new Color(244, 67, 54)); // Red
+        deleteBtn.setForeground(Color.WHITE);
+        deleteBtn.setFocusPainted(false);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         buttonPanel.add(addBtn);
         buttonPanel.add(editBtn);
         buttonPanel.add(deleteBtn);
@@ -773,21 +961,23 @@ public class AdminWindow extends JFrame {
         panel.add(buttonPanel, BorderLayout.SOUTH);
 
         addBtn.addActionListener(e -> showDefectForm(null, model));
+
         editBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
                 Vector<?> rowData = (Vector<?>) model.getDataVector().elementAt(row);
                 showDefectForm(rowData, model);
             } else {
-                JOptionPane.showMessageDialog(this, "Select a defect to edit.");
+                JOptionPane.showMessageDialog(panel, "Wybierz rodzaj usterki do edycji.", "Brak wyboru", JOptionPane.WARNING_MESSAGE);
             }
         });
+
         deleteBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                int confirm = JOptionPane.showConfirmDialog(this,
-                        "Are you sure you want to delete this defect?",
-                        "Confirm Deletion",
+                int confirm = JOptionPane.showConfirmDialog(panel,
+                        "Czy na pewno chcesz usunąć ten rodzaj usterki?",
+                        "Usuwanie usterki",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.WARNING_MESSAGE);
                 if (confirm == JOptionPane.YES_OPTION) {
@@ -797,14 +987,18 @@ public class AdminWindow extends JFrame {
                         ps.executeUpdate();
                         model.removeRow(row);
                     } catch (Exception ex) {
-                        JOptionPane.showMessageDialog(this, "Error deleting defect: " + ex.getMessage());
+                        JOptionPane.showMessageDialog(panel, "Error deleting defect: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                     }
                 }
+            } else {
+                JOptionPane.showMessageDialog(panel, "Wybierz rodzaj usterki do usunięcia.", "Brak wyboru", JOptionPane.WARNING_MESSAGE);
             }
         });
 
         return panel;
     }
+
+
 
     private void loadDefects(DefaultTableModel model) {
         model.setRowCount(0);
@@ -841,22 +1035,22 @@ public class AdminWindow extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(new JLabel("Defect Name:"), gbc);
+        formPanel.add(new JLabel("Nazwa usterki:"), gbc);
         gbc.gridx = 1;
         formPanel.add(defectNameField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(new JLabel("Worker Function:"), gbc);
+        formPanel.add(new JLabel("Kategoria:"), gbc);
         gbc.gridx = 1;
         formPanel.add(funcComboBox, gbc);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton okButton = new JButton("OK");
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new JButton("Anuluj");
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
 
-        JDialog dialog = new JDialog(this, isEdit ? "Edit Defect" : "Add Defect", true);
+        JDialog dialog = new JDialog(this, isEdit ? "Edytuj usterkę" : "Dodaj usterkę", true);
         dialog.getContentPane().setLayout(new BorderLayout(10, 10));
         dialog.getContentPane().add(formPanel, BorderLayout.CENTER);
         dialog.getContentPane().add(buttonPanel, BorderLayout.SOUTH);
@@ -868,11 +1062,11 @@ public class AdminWindow extends JFrame {
 
         okButton.addActionListener(e -> {
             if (defectNameField.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Please fill in defect name", "Validation", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Proszę wypełnić nazwę usterki", "Validation", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             if (funcComboBox.getSelectedItem() == null) {
-                JOptionPane.showMessageDialog(dialog, "Please select a worker function", "Validation", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Proszę wtbrać kategorię usterki", "Validation", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             confirmed[0] = true;
@@ -912,80 +1106,107 @@ public class AdminWindow extends JFrame {
 
 
     private JPanel createRegistrationsPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        String[] columns = {"ID", "Defect Name", "Room", "Reported By", "Date", "Assigned Worker", "Status", "Assign To Worker"};
+        // Title label
+        JLabel titleLabel = new JLabel("Rejestracje");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panel.add(titleLabel, BorderLayout.NORTH);
+
+        // Table columns
+        String[] columns = {"ID", "Usterka", "Pokój", "Zgłaszający", "Data", "Przydzielony Pracownik", "Status", "Wybór Pracownika"};
+
         DefaultTableModel model = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
-                return col == 7; // Only last column editable (combo box)
+                return col == 7; // Only "Assign To Worker" editable
             }
         };
 
         JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
+        table.setRowHeight(28);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 15));
+        table.getTableHeader().setReorderingAllowed(false);
 
-        // Hide ID column
+        // Hide ID column (0)
         table.getColumnModel().getColumn(0).setMinWidth(0);
         table.getColumnModel().getColumn(0).setMaxWidth(0);
         table.getColumnModel().getColumn(0).setWidth(0);
         table.getColumnModel().getColumn(0).setPreferredWidth(0);
 
-        // Store worker mappings for each row
-        Map<Integer, List<String>> rowWorkerMap = new HashMap<>();
+        // Zebra striping for rows
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int column) {
+                Component c = super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
 
-        // Custom cell renderer for the combo box column
+                if (isSelected) {
+                    c.setBackground(tbl.getSelectionBackground());
+                    c.setForeground(tbl.getSelectionForeground());
+                } else {
+                    c.setBackground(row % 2 == 0 ? new Color(245, 245, 245) : Color.WHITE);
+                    c.setForeground(tbl.getForeground());
+                }
+                return c;
+            }
+        });
+
+        // Renderer for "Assign To Worker" column (7) to show combo box text properly
         table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
-            public Component getTableCellRendererComponent(JTable table, Object value,
-                                                           boolean isSelected, boolean hasFocus, int row, int column) {
-                String text = (value != null) ? value.toString() : "Select Worker...";
+            public Component getTableCellRendererComponent(JTable tbl, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int column) {
+                String text = (value != null) ? value.toString() : "Wybierz Pracownika...";
                 setText(text);
+                setFont(new Font("Segoe UI", Font.PLAIN, 15));
                 if (isSelected) {
-                    setBackground(table.getSelectionBackground());
-                    setForeground(table.getSelectionForeground());
+                    setBackground(tbl.getSelectionBackground());
+                    setForeground(tbl.getSelectionForeground());
                 } else {
-                    setBackground(table.getBackground());
-                    setForeground(table.getForeground());
+                    setBackground(tbl.getBackground());
+                    setForeground(tbl.getForeground());
                 }
                 return this;
             }
         });
 
-        // Custom cell editor with proper worker loading
+        // Editor for "Assign To Worker" column (combo box)
         table.getColumnModel().getColumn(7).setCellEditor(new DefaultCellEditor(new JComboBox<String>()) {
             private JComboBox<String> comboBox;
 
             @Override
-            public Component getTableCellEditorComponent(JTable table, Object value,
+            public Component getTableCellEditorComponent(JTable tbl, Object value,
                                                          boolean isSelected, int row, int column) {
                 comboBox = new JComboBox<>();
+                comboBox.setFont(new Font("Segoe UI", Font.PLAIN, 15));
 
-                // Get defect name for this row
-                String defectName = (String) table.getValueAt(row, 1);
+                String defectName = (String) tbl.getValueAt(row, 1);
                 if (defectName == null || defectName.trim().isEmpty()) {
-                    comboBox.addItem("No defect specified");
+                    comboBox.addItem("Usterka bez nazwy.");
                     return comboBox;
                 }
 
-                // Load function name for this defect
                 String funcName = getFunctionNameForDefect(defectName);
                 if (funcName == null || funcName.trim().isEmpty()) {
-                    comboBox.addItem("No function found for defect");
+                    comboBox.addItem("Usterka bez kategorii");
                     return comboBox;
                 }
 
-                // Load workers for this function
                 List<String> workers = loadWorkersByFunction(funcName);
-                rowWorkerMap.put(row, workers);
 
-                comboBox.addItem("Select Worker...");
+                comboBox.addItem("Wybierz Pracownika...");
                 for (String worker : workers) {
                     comboBox.addItem(worker);
                 }
 
-                // Set current selection
-                if (value != null && !value.toString().trim().isEmpty() &&
-                        !value.toString().equals("Select Worker...")) {
+                if (value != null && !value.toString().trim().isEmpty() && !value.toString().equals("Wybierz Pracownika...")) {
                     comboBox.setSelectedItem(value.toString());
                 } else {
                     comboBox.setSelectedIndex(0);
@@ -1004,29 +1225,49 @@ public class AdminWindow extends JFrame {
         });
 
         JScrollPane scrollPane = new JScrollPane(table);
-        loadRegistrations(model);
+        scrollPane.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+        panel.add(scrollPane, BorderLayout.CENTER);
 
-        JPanel buttonPanel = new JPanel();
-        JButton assignBtn = new JButton("Assign Selected");
-        JButton refreshBtn = new JButton("Refresh");
-        JButton viewDetailsBtn = new JButton("View Details");
+        // Buttons styled consistently
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        JButton assignBtn = new JButton("Przypisz");
+        JButton refreshBtn = new JButton("Odśwież");
+        JButton viewDetailsBtn = new JButton("Szczegóły");
+
+        Font btnFont = new Font("Segoe UI", Font.BOLD, 16);
+        Color assignColor = new Color(76, 175, 80);
+        Color refreshColor = new Color(33, 150, 243);
+        Color detailsColor = new Color(255, 193, 7);
+
+        assignBtn.setFont(btnFont);
+        assignBtn.setBackground(assignColor);
+        assignBtn.setForeground(Color.WHITE);
+        assignBtn.setFocusPainted(false);
+
+        refreshBtn.setFont(btnFont);
+        refreshBtn.setBackground(refreshColor);
+        refreshBtn.setForeground(Color.WHITE);
+        refreshBtn.setFocusPainted(false);
+
+        viewDetailsBtn.setFont(btnFont);
+        viewDetailsBtn.setBackground(detailsColor);
+        viewDetailsBtn.setForeground(Color.BLACK);
+        viewDetailsBtn.setFocusPainted(false);
 
         buttonPanel.add(assignBtn);
         buttonPanel.add(refreshBtn);
         buttonPanel.add(viewDetailsBtn);
 
-        panel.add(scrollPane, BorderLayout.CENTER);
         panel.add(buttonPanel, BorderLayout.SOUTH);
 
-        // Enhanced assign button with better error handling
+        // Button actions (mostly unchanged)
         assignBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row < 0) {
-                JOptionPane.showMessageDialog(this, "Please select a registration row first.");
+                JOptionPane.showMessageDialog(panel, "Wybierz zgłoszenie z tabeli.", "Brak zaznaczenia", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // Stop any active editing
             if (table.isEditing()) {
                 if (!table.getCellEditor().stopCellEditing()) {
                     table.getCellEditor().cancelCellEditing();
@@ -1034,41 +1275,37 @@ public class AdminWindow extends JFrame {
             }
 
             try {
-                // Get values from the selected row
                 Object regIdObj = model.getValueAt(row, 0);
                 Object workerObj = model.getValueAt(row, 7);
 
                 if (regIdObj == null) {
-                    JOptionPane.showMessageDialog(this, "Invalid registration ID.");
+                    JOptionPane.showMessageDialog(panel, "Nieprawidłowe ID rejestracji.", "Błąd", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
 
                 String registrationId = regIdObj.toString();
                 String selectedWorker = (workerObj != null) ? workerObj.toString().trim() : "";
 
-                if (selectedWorker.isEmpty() || selectedWorker.equals("Select Worker...")) {
-                    JOptionPane.showMessageDialog(this,
-                            "Please select a worker from the dropdown in the 'Assign To Worker' column.");
+                if (selectedWorker.isEmpty() || selectedWorker.equals("Wybierz Pracownika...")) {
+                    JOptionPane.showMessageDialog(panel,
+                            "Wybierz pracownika z rozwijanej listy w kolumnie 'Przypisz do pracownika'.", "Weryfikacja", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
 
-                // Get worker ID
                 int workerId = getWorkerIdByFullName(selectedWorker);
                 if (workerId <= 0) {
-                    JOptionPane.showMessageDialog(this,
-                            "Worker not found: " + selectedWorker + "\nPlease refresh and try again.");
+                    JOptionPane.showMessageDialog(panel,
+                            "Nie znaleziono pracownika: " + selectedWorker + "\nOdśwież i spróbuj ponownie.", "Błąd", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
 
-                // Check if already assigned to same worker
                 String currentWorker = (String) model.getValueAt(row, 5);
                 if (selectedWorker.equals(currentWorker)) {
-                    JOptionPane.showMessageDialog(this,
-                            "This registration is already assigned to " + selectedWorker);
+                    JOptionPane.showMessageDialog(panel,
+                            "Ta rejestracja jest już przypisana do " + selectedWorker, "Info", JOptionPane.INFORMATION_MESSAGE);
                     return;
                 }
 
-                // Update database
                 String sql = "UPDATE registrations SET worker_id = ?, assigned = TRUE WHERE registration_id = ?";
                 try (PreparedStatement ps = connection.prepareStatement(sql)) {
                     ps.setInt(1, workerId);
@@ -1076,31 +1313,27 @@ public class AdminWindow extends JFrame {
 
                     int rowsUpdated = ps.executeUpdate();
                     if (rowsUpdated > 0) {
-                        JOptionPane.showMessageDialog(this,
-                                "Successfully assigned " + selectedWorker + " to registration #" + registrationId);
-                        loadRegistrations(model); // Refresh the table
+                        JOptionPane.showMessageDialog(panel,
+                                "Pomyślnie przypisano " + selectedWorker + " do zgłoszenia #" + registrationId, "Sukces", JOptionPane.INFORMATION_MESSAGE);
+                        loadRegistrations(model);
                     } else {
-                        JOptionPane.showMessageDialog(this,
-                                "Failed to update database. Registration may not exist.");
+                        JOptionPane.showMessageDialog(panel,
+                                "Nie udało się zaktualizować bazy danych. Zgłoszenie może nie istnieć.", "Błąd", JOptionPane.ERROR_MESSAGE);
                     }
                 }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Invalid registration ID format: " + ex.getMessage());
+                JOptionPane.showMessageDialog(panel, "Nieprawidłowy format ID zgłoszenia: " + ex.getMessage(), "Błąd", JOptionPane.ERROR_MESSAGE);
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage());
+                JOptionPane.showMessageDialog(panel, "Błąd bazy danych: " + ex.getMessage(), "Błąd", JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Unexpected error: " + ex.getMessage());
+                JOptionPane.showMessageDialog(panel, "Nieoczekiwany błąd: " + ex.getMessage(), "Błąd", JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
             }
         });
 
-        refreshBtn.addActionListener(e -> {
-            loadRegistrations(model);
-            rowWorkerMap.clear();
-        });
+        refreshBtn.addActionListener(e -> loadRegistrations(model));
 
-        // New button to view registration details
         viewDetailsBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
@@ -1113,28 +1346,31 @@ public class AdminWindow extends JFrame {
                 String status = (String) model.getValueAt(row, 6);
 
                 String details = String.format(
-                        "Registration Details:\n\n" +
+                        "Szczegóły zgłoszenia:\n\n" +
                                 "ID: %s\n" +
-                                "Defect: %s\n" +
-                                "Room: %s\n" +
-                                "Reported By: %s\n" +
-                                "Date: %s\n" +
-                                "Assigned Worker: %s\n" +
+                                "Usterka: %s\n" +
+                                "Pokój: %s\n" +
+                                "Zgłaszający: %s\n" +
+                                "Data: %s\n" +
+                                "Przypisany pracownik: %s\n" +
                                 "Status: %s",
                         regId, defect, room, reporter, date,
-                        (worker != null && !worker.isEmpty()) ? worker : "Not assigned",
+                        (worker != null && !worker.isEmpty()) ? worker : "Nie przypisano",
                         status
                 );
 
-                JOptionPane.showMessageDialog(this, details, "Registration Details",
-                        JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(panel, details, "Szczegóły zgłoszenia", JOptionPane.INFORMATION_MESSAGE);
             } else {
-                JOptionPane.showMessageDialog(this, "Please select a registration to view details.");
+                JOptionPane.showMessageDialog(panel, "Wybierz zgłoszenie, aby zobaczyć szczegóły.", "Brak zaznaczenia", JOptionPane.WARNING_MESSAGE);
             }
         });
 
+        loadRegistrations(model);
+
         return panel;
     }
+
+
 
     // Improved helper methods with better error handling and logging
     private String getFunctionNameForDefect(String defectName) {
@@ -1150,7 +1386,7 @@ public class AdminWindow extends JFrame {
                 if (rs.next()) {
                     funcName = rs.getString("worker_func");
                 } else {
-                    System.err.println("No function found for defect: " + defectName);
+                    System.err.println("Brak kategorii dla usterki: " + defectName);
                 }
             }
         } catch (SQLException e) {
@@ -1234,11 +1470,11 @@ public class AdminWindow extends JFrame {
                 boolean assigned = rs.getBoolean("assigned");
 
                 if (completed) {
-                    status = "Completed";
+                    status = "Naprawione";
                 } else if (assigned) {
-                    status = "Assigned";
+                    status = "Przydzielone";
                 } else {
-                    status = "Unassigned";
+                    status = "Nieprzydzielone";
                 }
 
                 String assignedWorkerName = rs.getString("worker_name");
@@ -1263,24 +1499,70 @@ public class AdminWindow extends JFrame {
     }
 
     private JPanel createWorkerFunctionsPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        String[] columns = {"Function Name"};
+        String[] columns = {"Nazwa funkcji pracownika"};
         DefaultTableModel model = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
-                return false; // no direct table editing
+                return false;
             }
         };
 
+        JLabel titleLabel = new JLabel("Funkcje Pracownika");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panel.add(titleLabel, BorderLayout.NORTH);
+
         JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
+        table.setRowHeight(28);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 15));
+        table.getTableHeader().setReorderingAllowed(false);
+
+        // Zebra striping
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int col) {
+                Component c = super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, col);
+                if (isSelected) {
+                    c.setBackground(tbl.getSelectionBackground());
+                    c.setForeground(tbl.getSelectionForeground());
+                } else {
+                    c.setBackground(row % 2 == 0 ? new Color(245, 245, 245) : Color.WHITE);
+                    c.setForeground(tbl.getForeground());
+                }
+                return c;
+            }
+        });
+
         JScrollPane scrollPane = new JScrollPane(table);
         loadWorkerFunctions(model);
 
-        JPanel buttonPanel = new JPanel();
-        JButton addBtn = new JButton("Add");
-        JButton editBtn = new JButton("Edit");
-        JButton deleteBtn = new JButton("Delete");
+        // Buttons with colors and fonts
+        JButton addBtn = new JButton("Dodaj");
+        addBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        addBtn.setBackground(new Color(76, 175, 80)); // Green
+        addBtn.setForeground(Color.WHITE);
+        addBtn.setFocusPainted(false);
+
+        JButton editBtn = new JButton("Edytuj");
+        editBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        editBtn.setBackground(new Color(33, 150, 243)); // Blue
+        editBtn.setForeground(Color.WHITE);
+        editBtn.setFocusPainted(false);
+
+        JButton deleteBtn = new JButton("Usuń");
+        deleteBtn.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        deleteBtn.setBackground(new Color(244, 67, 54)); // Red
+        deleteBtn.setForeground(Color.WHITE);
+        deleteBtn.setFocusPainted(false);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         buttonPanel.add(addBtn);
         buttonPanel.add(editBtn);
         buttonPanel.add(deleteBtn);
@@ -1289,20 +1571,22 @@ public class AdminWindow extends JFrame {
         panel.add(buttonPanel, BorderLayout.SOUTH);
 
         addBtn.addActionListener(e -> showWorkerFunctionForm(null, model));
+
         editBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
                 String funcName = model.getValueAt(row, 0).toString();
                 showWorkerFunctionForm(funcName, model);
             } else {
-                JOptionPane.showMessageDialog(this, "Select a worker function to edit.");
+                JOptionPane.showMessageDialog(panel, "Wybierz funkcję pracownika do edycji.", "Brak zaznaczenia", JOptionPane.WARNING_MESSAGE);
             }
         });
+
         deleteBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                int confirm = JOptionPane.showConfirmDialog(this,
-                        "Are you sure you want to delete this worker function?",
+                int confirm = JOptionPane.showConfirmDialog(panel,
+                        "Czy na pewno chcesz usunąć tą funkcję pracownika?",
                         "Confirm Deletion",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.WARNING_MESSAGE);
@@ -1313,14 +1597,18 @@ public class AdminWindow extends JFrame {
                         ps.executeUpdate();
                         model.removeRow(row);
                     } catch (Exception ex) {
-                        JOptionPane.showMessageDialog(this, "Error deleting worker function: " + ex.getMessage());
+                        JOptionPane.showMessageDialog(panel, "Error deleting worker function: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                     }
                 }
+            } else {
+                JOptionPane.showMessageDialog(panel, "Wybierz funkcję pracownika do usunięcia.", "Brak zaznaczenia", JOptionPane.WARNING_MESSAGE);
             }
         });
 
         return panel;
     }
+
+
 
     private void loadWorkerFunctions(DefaultTableModel model) {
         model.setRowCount(0);
@@ -1349,17 +1637,17 @@ public class AdminWindow extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(new JLabel("Function Name:"), gbc);
+        formPanel.add(new JLabel("Nazwa funkcji:"), gbc);
         gbc.gridx = 1;
         formPanel.add(funcNameField, gbc);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton okButton = new JButton("OK");
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new JButton("Anuluj");
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
 
-        JDialog dialog = new JDialog(this, isEdit ? "Edit Worker Function" : "Add Worker Function", true);
+        JDialog dialog = new JDialog(this, isEdit ? "Edytuj funkcję pracownika" : "Dodaj funkcję pracownika", true);
         dialog.getContentPane().setLayout(new BorderLayout(10, 10));
         dialog.getContentPane().add(formPanel, BorderLayout.CENTER);
         dialog.getContentPane().add(buttonPanel, BorderLayout.SOUTH);
@@ -1371,7 +1659,7 @@ public class AdminWindow extends JFrame {
 
         okButton.addActionListener(e -> {
             if (funcNameField.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Please fill in function name", "Validation", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Proszę wypełnić nazwę funkcji pracownika", "Weryfikacja", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             confirmed[0] = true;
@@ -1389,7 +1677,7 @@ public class AdminWindow extends JFrame {
 
             if (isEdit) {
                 // no update needed because primary key not changed
-                JOptionPane.showMessageDialog(this, "No changes to save.");
+                JOptionPane.showMessageDialog(this, "Brak zmian do zapisu.");
             } else {
                 String sql = "INSERT INTO worker_functions (func_name) VALUES (?)";
                 try (PreparedStatement ps = connection.prepareStatement(sql)) {
