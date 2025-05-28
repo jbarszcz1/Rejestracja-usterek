@@ -56,7 +56,7 @@ public class DatabaseManager {
                     "first_name VARCHAR(50) NOT NULL," +
                     "name VARCHAR(50) NOT NULL," +
                     "room_id INTEGER," +
-                    "FOREIGN KEY (email) REFERENCES accounts(email)," +
+                    "FOREIGN KEY (email) REFERENCES accounts(email) ON UPDATE CASCADE," +
                     "FOREIGN KEY (room_id) REFERENCES rooms(room_id)" +
                     ")";
             stmt.execute(createResidentsTable);
@@ -73,7 +73,7 @@ public class DatabaseManager {
                     "email VARCHAR(100) UNIQUE NOT NULL," +
                     "first_name VARCHAR(50) NOT NULL," +
                     "name VARCHAR(50) NOT NULL," +
-                    "FOREIGN KEY (email) REFERENCES accounts(email)" +
+                    "FOREIGN KEY (email) REFERENCES accounts(email) ON UPDATE CASCADE" +
                     ")";
             stmt.execute(createAdminsTable);
 
@@ -84,7 +84,7 @@ public class DatabaseManager {
                     "first_name VARCHAR(50) NOT NULL," +
                     "name VARCHAR(50) NOT NULL," +
                     "worker_func VARCHAR(100) NOT NULL," +
-                    "FOREIGN KEY (email) REFERENCES accounts(email)," +
+                    "FOREIGN KEY (email) REFERENCES accounts(email) ON UPDATE CASCADE," +
                     "FOREIGN KEY (worker_func) REFERENCES worker_functions(func_name)" +
                     ")";
             stmt.execute(createWorkersTable);
