@@ -65,30 +65,17 @@ public class Worker {
         }
         return null;
     }
-
-    /**
-     * Load list of workers by function (e.g. "Plumber")
-     * Returns workers without id stored, but you can get worker_id from ResultSet if needed
-     */
-    public static List<Worker> getWorkersByFunction(Connection conn, String funcName) {
-        List<Worker> workers = new ArrayList<>();
-        String sql = "SELECT worker_id, email, first_name, name, worker_func FROM workers WHERE worker_func = ? ORDER BY first_name, name";
+    public static int fetchIdByEmail(Connection conn, String email) {
+        String sql = "SELECT worker_id FROM workers WHERE email = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, funcName);
+            ps.setString(1, email);
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    workers.add(Worker.fromResultSet(rs));
-                }
+                if (rs.next()) return rs.getInt("worker_id");
             }
         } catch (SQLException e) {
-            System.err.println("Worker.getWorkersByFunction error: " + e.getMessage());
+            System.err.println("Worker.fetchIdByEmail error: " + e.getMessage());
         }
-        return workers;
+        return -1;
     }
 
-    @Override
-    public String toString() {
-        // Useful for combo boxes: show full name
-        return firstName + " " + lastName;
-    }
 }
