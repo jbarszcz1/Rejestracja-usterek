@@ -1,9 +1,8 @@
 package org.example;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Worker {
     private final String email;
@@ -11,6 +10,7 @@ public class Worker {
     private final String lastName;
     private final String funcName;
 
+    // Constructor without id - for insert or general usage
     public Worker(String email, String firstName, String lastName, String funcName) {
         this.email = email;
         this.firstName = firstName;
@@ -18,9 +18,37 @@ public class Worker {
         this.funcName = funcName;
     }
 
+    // Static factory method to load from ResultSet (including id)
+    public static Worker fromResultSet(ResultSet rs) throws SQLException {
+        Worker worker = new Worker(
+                rs.getString("email"),
+                rs.getString("first_name"),
+                rs.getString("name"),
+                rs.getString("worker_func")
+        );
+        // You can get worker_id via rs.getInt("worker_id") where needed without storing in object
+        return worker;
+    }
+
+    // Getters
+    public String getEmail() {
+        return email;
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public String getFuncName() {
+        return funcName;
+    }
+
     /**
-     * Adding worker to workers.
-     * @return generated worker_id or null
+     * Add worker to DB, returns generated worker_id or null
      */
     public Integer insert(Connection conn) {
         String sql = "INSERT INTO workers(email, first_name, name, worker_func) VALUES(?, ?, ?, ?) RETURNING worker_id";

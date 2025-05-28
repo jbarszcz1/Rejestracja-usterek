@@ -74,20 +74,11 @@ public class DataSeeder {
             new WorkerFunction("Elektryk").insert(conn);
             new WorkerFunction("Stolarz").insert(conn);
 
-//             5) Workers
             System.out.println(" • Inserting workers");
-            Integer w1 = new Worker(
-                    "marek.zielony@kapiekapie.com", "Marek", "Zielony", "Hydraulik"
-            ).insert(conn);
-            Integer w2 = new Worker(
-                    "anna.kowalska@zwarcie.com", "Anna", "Kowalska", "Elektryk"
-            ).insert(conn);
-            Integer w3 = new Worker(
-                    "piotr.nowak@drzazga.com", "Piotr", "Nowak", "Stolarz"
-            ).insert(conn);
-            Integer w0 = new Worker(
-                    "w", "Worker", "Testowy", "Stolarz"
-            ).insert(conn);
+            Integer w1 = new Worker("marek.zielony@kapiekapie.com", "Marek", "Zielony", "Hydraulik").insert(conn);
+            Integer w2 = new Worker("anna.kowalska@zwarcie.com", "Anna", "Kowalska", "Elektryk").insert(conn);
+            Integer w3 = new Worker("piotr.nowak@drzazga.com", "Piotr", "Nowak", "Stolarz").insert(conn);
+            Integer w0 = new Worker("w", "Worker", "Testowy", "Stolarz").insert(conn);
 
             // 6) Defects
             System.out.println(" • Inserting defect types");
