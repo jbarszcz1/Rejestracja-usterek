@@ -7,6 +7,9 @@ import java.awt.event.*;
 import java.sql.*;
 import java.util.*;
 import java.util.Date;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Base64;
 
 public class AppWindow extends JFrame {
 
@@ -24,7 +27,7 @@ public class AppWindow extends JFrame {
 
         setTitle("Room Defects Manager (Database)");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(800, 600);
+        setSize(1000, 700);
 
         JPanel topPanel = new JPanel(new FlowLayout());
 
@@ -36,6 +39,7 @@ public class AppWindow extends JFrame {
         categoryFilterComboBox = new JComboBox<>(new String[]{"All Categories"});
         JButton refreshButton = new JButton("Refresh");
         JButton addDefectButton = new JButton("Add Defect");
+        JButton changePasswordButton = new JButton("Change Password");
 
         floorComboBox.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -46,17 +50,6 @@ public class AppWindow extends JFrame {
                 return super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
             }
         });
-
-        topPanel.add(new JLabel("Select Floor:"));
-        topPanel.add(floorComboBox);
-        topPanel.add(new JLabel("Select Room:"));
-        topPanel.add(roomComboBox);
-        topPanel.add(new JLabel("Select Resident:"));
-        topPanel.add(residentComboBox);
-        topPanel.add(new JLabel("Filter by Category:"));
-        topPanel.add(categoryFilterComboBox);
-        topPanel.add(refreshButton);
-        topPanel.add(addDefectButton);
 
         defectTableModel = new DefaultTableModel(new String[]{"Date", "Defect Name", "Category", "Status"}, 0) {
 
@@ -69,10 +62,24 @@ public class AppWindow extends JFrame {
 
         JScrollPane scrollPane = new JScrollPane(defectTable);
 
+        topPanel.add(new JLabel("Select Floor:"));
+        topPanel.add(floorComboBox);
+        topPanel.add(new JLabel("Select Room:"));
+        topPanel.add(roomComboBox);
+        topPanel.add(new JLabel("Select Resident:"));
+        topPanel.add(residentComboBox);
+        topPanel.add(new JLabel("Filter by Category:"));
+        topPanel.add(categoryFilterComboBox);
+        topPanel.add(refreshButton);
+        topPanel.add(addDefectButton);
+        topPanel.add(changePasswordButton);
+
         getContentPane().setLayout(new BorderLayout());
         getContentPane().add(topPanel, BorderLayout.NORTH);
         getContentPane().add(scrollPane, BorderLayout.CENTER);
 
+        // Add action listeners
+        changePasswordButton.addActionListener(e -> openChangePasswordDialog());
         refreshButton.addActionListener(e -> updateDefectTable());
         roomComboBox.addActionListener(e -> {
             updateResidentsComboBox();
@@ -95,20 +102,211 @@ public class AppWindow extends JFrame {
         loadFloors();
         loadCategories();
 
-       setVisible(true);
+        setVisible(true);
 
-       defectTable.addMouseListener(new MouseAdapter() {
-           @Override
-           public void mouseClicked(MouseEvent e) {
-               if (e.getClickCount() == 2) {
-                   int selectedRow = defectTable.getSelectedRow();
-                   if (selectedRow != -1) {
-                       String defectName = (String) defectTable.getValueAt(selectedRow, 1);
-                       showDefectDetails(defectName);
-                   }
-               }
-           }
-       });
+        defectTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int selectedRow = defectTable.getSelectedRow();
+                    if (selectedRow != -1) {
+                        String defectName = (String) defectTable.getValueAt(selectedRow, 1);
+                        showDefectDetails(defectName);
+                    }
+                }
+            }
+        });
+    }
+
+    private void openChangePasswordDialog() {
+        JDialog dialog = new JDialog(this, "Change Password", true);
+        dialog.setSize(400, 300);
+        dialog.setLayout(new BorderLayout());
+        dialog.setLocationRelativeTo(this);
+
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.anchor = GridBagConstraints.WEST;
+
+        JTextField emailField = new JTextField(20);
+        JPasswordField currentPasswordField = new JPasswordField(20);
+        JPasswordField newPasswordField = new JPasswordField(20);
+        JPasswordField confirmPasswordField = new JPasswordField(20);
+
+        // Email field
+        gbc.gridx = 0; gbc.gridy = 0;
+        formPanel.add(new JLabel("Email:"), gbc);
+        gbc.gridx = 1;
+        formPanel.add(emailField, gbc);
+
+        // Current password field
+        gbc.gridx = 0; gbc.gridy = 1;
+        formPanel.add(new JLabel("Current Password:"), gbc);
+        gbc.gridx = 1;
+        formPanel.add(currentPasswordField, gbc);
+
+        // New password field
+        gbc.gridx = 0; gbc.gridy = 2;
+        formPanel.add(new JLabel("New Password:"), gbc);
+        gbc.gridx = 1;
+        formPanel.add(newPasswordField, gbc);
+
+        // Confirm password field
+        gbc.gridx = 0; gbc.gridy = 3;
+        formPanel.add(new JLabel("Confirm New Password:"), gbc);
+        gbc.gridx = 1;
+        formPanel.add(confirmPasswordField, gbc);
+
+        // Buttons panel
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        JButton changeButton = new JButton("Change Password");
+        JButton cancelButton = new JButton("Cancel");
+
+        changeButton.addActionListener(e -> {
+            String email = emailField.getText().trim();
+            String currentPassword = new String(currentPasswordField.getPassword());
+            String newPassword = new String(newPasswordField.getPassword());
+            String confirmPassword = new String(confirmPasswordField.getPassword());
+
+            // Validation
+            if (email.isEmpty() || currentPassword.isEmpty() || newPassword.isEmpty() || confirmPassword.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Please fill in all fields.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (!newPassword.equals(confirmPassword)) {
+                JOptionPane.showMessageDialog(dialog, "New passwords do not match.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (newPassword.length() < 6) {
+                JOptionPane.showMessageDialog(dialog, "New password must be at least 6 characters long.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            // Verify current password and update
+            if (changePassword(email, currentPassword, newPassword)) {
+                JOptionPane.showMessageDialog(dialog, "Password changed successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                dialog.dispose();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Invalid email or current password.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        cancelButton.addActionListener(e -> dialog.dispose());
+
+        buttonPanel.add(changeButton);
+        buttonPanel.add(cancelButton);
+
+        dialog.add(formPanel, BorderLayout.CENTER);
+        dialog.add(buttonPanel, BorderLayout.SOUTH);
+        dialog.setVisible(true);
+    }
+
+    private boolean changePassword(String email, String currentPassword, String newPassword) {
+        // First verify the current email and password
+        try (PreparedStatement verifyStmt = connection.prepareStatement(
+                "SELECT password FROM accounts WHERE email = ?")) {
+
+            verifyStmt.setString(1, email);
+            ResultSet rs = verifyStmt.executeQuery();
+
+            if (rs.next()) {
+                String storedPassword = rs.getString("password");
+
+                // Check if current password matches
+                if (verifyPassword(currentPassword, storedPassword)) {
+                    // Hash the new password
+                    String hashedNewPassword = hashPassword(newPassword);
+
+                    // Update password
+                    try (PreparedStatement updateStmt = connection.prepareStatement(
+                            "UPDATE accounts SET password = ? WHERE email = ?")) {
+
+                        updateStmt.setString(1, hashedNewPassword);
+                        updateStmt.setString(2, email);
+
+                        int rowsAffected = updateStmt.executeUpdate();
+                        return rowsAffected > 0;
+
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                        JOptionPane.showMessageDialog(this, "Error updating password: " + e.getMessage(),
+                                "Database Error", JOptionPane.ERROR_MESSAGE);
+                        return false;
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error verifying credentials: " + e.getMessage(),
+                    "Database Error", JOptionPane.ERROR_MESSAGE);
+        }
+
+        return false;
+    }
+
+    private String hashPassword(String password) {
+        try {
+            // Generate a random salt
+            SecureRandom random = new SecureRandom();
+            byte[] salt = new byte[16];
+            random.nextBytes(salt);
+
+            // Hash the password with salt
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            md.update(salt);
+            byte[] hashedPassword = md.digest(password.getBytes("UTF-8"));
+
+            // Combine salt and hash for storage
+            String saltBase64 = Base64.getEncoder().encodeToString(salt);
+            String hashBase64 = Base64.getEncoder().encodeToString(hashedPassword);
+
+            return saltBase64 + ":" + hashBase64;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("Error hashing password", e);
+        }
+    }
+
+    private boolean verifyPassword(String inputPassword, String storedPassword) {
+        try {
+            // Check if password is already hashed (new format)
+            if (storedPassword.contains(":")) {
+                // Split salt and hash
+                String[] parts = storedPassword.split(":");
+                if (parts.length != 2) {
+                    return false;
+                }
+
+                String saltBase64 = parts[0];
+                String storedHashBase64 = parts[1];
+
+                // Decode salt
+                byte[] salt = Base64.getDecoder().decode(saltBase64);
+
+                // Hash input password with same salt
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                md.update(salt);
+                byte[] inputHash = md.digest(inputPassword.getBytes("UTF-8"));
+                String inputHashBase64 = Base64.getEncoder().encodeToString(inputHash);
+
+                // Compare hashes
+                return storedHashBase64.equals(inputHashBase64);
+
+            } else {
+                // Old format - plain text password (for backward compatibility)
+                // This allows migration from plain text to hashed passwords
+                return inputPassword.equals(storedPassword);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 
     private void showDefectDetails(String defectName) {
@@ -154,7 +352,7 @@ public class AppWindow extends JFrame {
                 JLabel dateLabel = new JLabel("Date of registration: " + date.toString());
                 contentPanel.add(dateLabel);
                 contentPanel.add(Box.createVerticalStrut(5));
-                
+
                 // Creating resident label and adding it to window
                 JLabel residentLabel = new JLabel("Resident name: " + firstName + " " + name);
                 contentPanel.add(residentLabel);
