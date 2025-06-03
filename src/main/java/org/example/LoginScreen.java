@@ -57,12 +57,15 @@ public class LoginScreen extends JFrame {
         loginButton.setForeground(Color.BLACK);
         loginButton.setFont(new Font("Georgia", Font.PLAIN, 25));
 
-// Przezroczystość i brak niebieskiego tła
+        // Przezroczystość i brak niebieskiego tła
         loginButton.setContentAreaFilled(false);
         loginButton.setOpaque(false);
         //loginButton.setBorderPainted(false); // opcjonalnie: bez ramki
 
         loginButton.addActionListener((ActionEvent e) -> performLogin());
+
+        // Add Enter key support for login
+        passwordField.addActionListener((ActionEvent e) -> performLogin());
 
         statusLabel = new JLabel("");
         statusLabel.setBounds(450, 400, 250, 20);
@@ -83,8 +86,14 @@ public class LoginScreen extends JFrame {
     }
 
     private void performLogin() {
-        String email = emailField.getText();
+        String email = emailField.getText().trim();
         String password = new String(passwordField.getPassword());
+
+        // Basic validation
+        if (email.isEmpty() || password.isEmpty()) {
+            statusLabel.setText("❌ Proszę wypełnić wszystkie pola");
+            return;
+        }
 
         Account.UserType userType = getUserTypeIfMatch(email, password);
 
@@ -93,7 +102,7 @@ public class LoginScreen extends JFrame {
 
             switch (userType) {
                 case ADMIN -> new AdminWindow(connection);
-                case RESIDENT -> new AppWindow(connection);
+                case RESIDENT -> new AppWindow(connection, email); // Pass email to AppWindow
                 case WORKER -> {
                     int workerId = Worker.fetchIdByEmail(connection, email);
                     new WorkerWindow(connection, workerId);
