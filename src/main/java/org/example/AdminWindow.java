@@ -352,19 +352,24 @@ public class AdminWindow extends JFrame {
                 }
             } else {
                 // Insert account if not exists
-                try (PreparedStatement checkAccount = connection.prepareStatement("SELECT email FROM accounts WHERE email = ?")) {
-                    checkAccount.setString(1, newEmail);
-                    try (ResultSet rs = checkAccount.executeQuery()) {
-                        if (!rs.next()) {
-                            Account newAccount = new Account(newEmail, "default_password", Account.UserType.RESIDENT);
-                            boolean inserted = newAccount.insert(connection);
-                            if (!inserted) {
-                                JOptionPane.showMessageDialog(this, "Failed to create account for resident.", "Error", JOptionPane.ERROR_MESSAGE);
-                                return;
-                            }
+
+                // Insert account if not exists using AccountDAO
+                AccountDAO accountDAO = new AccountDAO(connection);
+                try {
+                    if (!accountDAO.existsByEmail(newEmail)) {
+                        Account newAccount = new Account(newEmail, "haslo", Account.UserType.RESIDENT);
+                        boolean inserted = accountDAO.insert(newAccount);
+                        if (!inserted) {
+                            JOptionPane.showMessageDialog(this, "Nie udało się utworzyć konta dla mieszkańca.", "Błąd", JOptionPane.ERROR_MESSAGE);
+                            return;
                         }
                     }
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                    JOptionPane.showMessageDialog(this, "Błąd bazy danych podczas tworzenia konta: " + ex.getMessage(), "Błąd", JOptionPane.ERROR_MESSAGE);
+                    return;
                 }
+
 
                 // Insert resident
                 String insertSql = "INSERT INTO residents (email, first_name, name, room_id) VALUES (?, ?, ?, ?)";

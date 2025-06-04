@@ -24,21 +24,22 @@ public class DataSeeder {
         System.out.println("Starting data seeding...");
         try {
             // 1) Accounts (3 residents + 3 workers)
+            AccountDAO accountDAO = new AccountDAO(conn);
             System.out.println(" • Inserting accounts");
+
+            accountDAO.insert(new Account("a", "a", Account.UserType.ADMIN));
+
             // residents
-            new Account("a",        "a", Account.UserType.ADMIN).insert(conn);
+            accountDAO.insert(new Account("r", "r", Account.UserType.RESIDENT));
+            accountDAO.insert(new Account("maria.curie@pw.edu.pl", "polonirad", Account.UserType.RESIDENT));
+            accountDAO.insert(new Account("robert.lewandowski@pw.edu.pl", "viscabarca9", Account.UserType.RESIDENT));
+            accountDAO.insert(new Account("maryla.rodowicz@pw.edu.pl", "sylwesterz2", Account.UserType.RESIDENT));
 
-            new Account("r",        "r", Account.UserType.RESIDENT).insert(conn);
-            new Account("maria.curie@pw.edu.pl",        "polonirad", Account.UserType.RESIDENT).insert(conn);
-
-            new Account("robert.lewandowski@pw.edu.pl", "viscabarca9", Account.UserType.RESIDENT).insert(conn);
-            new Account("maryla.rodowicz@pw.edu.pl",    "sylwesterz2", Account.UserType.RESIDENT).insert(conn);
             // workers
-            new Account("w","w", Account.UserType.WORKER).insert(conn);
-            new Account("marek.zielony@kapiekapie.com", "marek1981", Account.UserType.WORKER).insert(conn);
-            new Account("anna.kowalska@zwarcie.com",    "Burek123", Account.UserType.WORKER).insert(conn);
-            new Account("piotr.nowak@drzazga.com",      "TajneHaslo55", Account.UserType.WORKER).insert(conn);
-
+            accountDAO.insert(new Account("w", "w", Account.UserType.WORKER));
+            accountDAO.insert(new Account("marek.zielony@kapiekapie.com", "marek1981", Account.UserType.WORKER));
+            accountDAO.insert(new Account("anna.kowalska@zwarcie.com", "Burek123", Account.UserType.WORKER));
+            accountDAO.insert(new Account("piotr.nowak@drzazga.com", "TajneHaslo55", Account.UserType.WORKER));
             // 2) Rooms
             System.out.println(" • Inserting rooms");
             Integer r101a   = new Room("101A",   101, 1).insert(conn);
