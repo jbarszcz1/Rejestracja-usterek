@@ -11,14 +11,20 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+
 public class LoginScreen extends JFrame {
     private JTextField emailField;
     private JPasswordField passwordField;
     private JLabel statusLabel;
     private Connection connection;
+    private AccountDAO accountDAO;
+
+
+
 
     public LoginScreen(Connection conn) {
         this.connection = conn;
+        this.accountDAO = new AccountDAO(conn);
         setTitle("Logowanie");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(800, 600);
@@ -120,15 +126,14 @@ public class LoginScreen extends JFrame {
     }
 
     private Account.UserType getUserTypeIfMatch(String email, String password) {
-        try (PreparedStatement stmt = connection.prepareStatement(
-                "SELECT password, user_type FROM accounts WHERE email = ?")) {
 
-            stmt.setString(1, email);
-            ResultSet rs = stmt.executeQuery();
+        try {
+            Account account = accountDAO.getAccountByEmail(email);
 
-            if (rs.next()) {
-                String storedPassword = rs.getString("password");
-                String userTypeStr = rs.getString("user_type");
+
+            if (account != null) {
+                String storedPassword = account.getPassword();
+                String userTypeStr = account.getUserType().name();
 
                 // Verify password using the new hashing system
                 if (verifyPassword(password, storedPassword)) {
@@ -141,6 +146,7 @@ public class LoginScreen extends JFrame {
                     return Account.UserType.valueOf(userTypeStr.toUpperCase());
                 }
             }
+
 
         } catch (SQLException e) {
             e.printStackTrace();
@@ -216,14 +222,9 @@ public class LoginScreen extends JFrame {
         try {
             String hashedPassword = hashPassword(plainTextPassword);
 
-            try (PreparedStatement updateStmt = connection.prepareStatement(
-                    "UPDATE accounts SET password = ? WHERE email = ?")) {
+            accountDAO.updatePassword(email, hashedPassword);
 
-                updateStmt.setString(1, hashedPassword);
-                updateStmt.setString(2, email);
-                updateStmt.executeUpdate();
 
-            }
         } catch (SQLException e) {
             e.printStackTrace();
             // Don't show error to user, just log it - login still succeeded

@@ -20,6 +20,16 @@ public class Account {
         this.userType = userType;
     }
 
+    public String getEmail() {
+        return email;
+    }
+    public String getPassword() {
+        return password;
+    }
+    public UserType getUserType() {
+        return userType;
+    }
+
     public boolean insert(Connection conn) {
         String sql = "INSERT INTO accounts(email, password, user_type) VALUES(?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
