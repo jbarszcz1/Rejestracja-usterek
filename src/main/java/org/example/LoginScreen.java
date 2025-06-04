@@ -95,6 +95,12 @@ public class LoginScreen extends JFrame {
             return;
         }
 
+        else if(email.length() == 1 && !email.equals("r") && !email.equals("w") && !email.equals("a") ||
+                email.length()>1 && !email.split("@")[1].equals("pw.edu.pl")) {
+            statusLabel.setText("Nieprawidłowy format email!");
+            return;
+        }
+
         Account.UserType userType = getUserTypeIfMatch(email, password);
 
         if (userType != null) {

@@ -271,9 +271,15 @@ public class AdminWindow extends JFrame {
         final boolean[] confirmed = {false};
 
         okButton.addActionListener(e -> {
+            String email = emailField.getText().trim();
             if (emailField.getText().trim().isEmpty() || firstNameField.getText().trim().isEmpty()
                     || lastNameField.getText().trim().isEmpty() || roomComboBox.getSelectedIndex() < 0) {
                 JOptionPane.showMessageDialog(dialog, "Proszę wypełnić wszystkie pola i wybrać pokój.", "Walidacja", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            if (!email.endsWith("@pw.edu.pl")) {
+                JOptionPane.showMessageDialog(dialog, "Email musi kończyć się na @pw.edu.pl", "Nieprawidłowy email", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             confirmed[0] = true;
@@ -591,6 +597,18 @@ public class AdminWindow extends JFrame {
         final boolean[] confirmed = {false};
 
         okButton.addActionListener(e -> {
+
+            String email = emailField.getText().trim();
+            if (email.isEmpty() || firstNameField.getText().trim().isEmpty() || lastNameField.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Proszę wypełnić wszystkie pola i wybrać funkcję.", "Walidacja", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            if (!email.endsWith("@pw.edu.pl")) {
+                JOptionPane.showMessageDialog(dialog, "Email musi kończyć się na @pw.edu.pl", "Nieprawidłowy email", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
             confirmed[0] = true;
             dialog.dispose();
         });
