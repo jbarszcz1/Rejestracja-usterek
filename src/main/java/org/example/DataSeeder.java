@@ -24,18 +24,22 @@ public class DataSeeder {
         System.out.println("Starting data seeding...");
         try {
             // 1) Accounts (3 residents + 3 workers)
+            AccountDAO accountDAO = new AccountDAO(conn);
             System.out.println(" • Inserting accounts");
+
+            accountDAO.insert(new Account("a", "a", Account.UserType.ADMIN));
+
             // residents
-            new Account("t@pw.edu.pl",        "t").insert(conn);
+            accountDAO.insert(new Account("r", "r", Account.UserType.RESIDENT));
+            accountDAO.insert(new Account("maria.curie@pw.edu.pl", "polonirad", Account.UserType.RESIDENT));
+            accountDAO.insert(new Account("robert.lewandowski@pw.edu.pl", "viscabarca9", Account.UserType.RESIDENT));
+            accountDAO.insert(new Account("maryla.rodowicz@pw.edu.pl", "sylwesterz2", Account.UserType.RESIDENT));
 
-            new Account("maria.curie@pw.edu.pl",        "polonirad").insert(conn);
-            new Account("robert.lewandowski@pw.edu.pl", "viscabarca9").insert(conn);
-            new Account("maryla.rodowicz@pw.edu.pl",    "sylwesterz2").insert(conn);
             // workers
-            new Account("marek.zielony@kapiekapie.com", "marek1981").insert(conn);
-            new Account("anna.kowalska@zwarcie.com",    "Burek123").insert(conn);
-            new Account("piotr.nowak@drzazga.com",      "TajneHaslo55").insert(conn);
-
+            accountDAO.insert(new Account("w", "w", Account.UserType.WORKER));
+            accountDAO.insert(new Account("marek.zielony@kapiekapie.com", "marek1981", Account.UserType.WORKER));
+            accountDAO.insert(new Account("anna.kowalska@zwarcie.com", "Burek123", Account.UserType.WORKER));
+            accountDAO.insert(new Account("piotr.nowak@drzazga.com", "TajneHaslo55", Account.UserType.WORKER));
             // 2) Rooms
             System.out.println(" • Inserting rooms");
             Integer r101a   = new Room("101A",   101, 1).insert(conn);
@@ -46,7 +50,7 @@ public class DataSeeder {
             // 3) Residents + assignments
             System.out.println(" • Inserting residents & room assignments");
             Integer idTest = new Resident(
-                    "t@pw.edu.pl", "Test", "Testowy", r350a
+                    "r", "Test", "Testowy", r350a
             ).insert(conn);
             new ResidentInRoom(r101a, idTest).insert(conn);
 
@@ -71,17 +75,11 @@ public class DataSeeder {
             new WorkerFunction("Elektryk").insert(conn);
             new WorkerFunction("Stolarz").insert(conn);
 
-//             5) Workers
             System.out.println(" • Inserting workers");
-            Integer w1 = new Worker(
-                    "marek.zielony@kapiekapie.com", "Marek", "Zielony", "Hydraulik"
-            ).insert(conn);
-            Integer w2 = new Worker(
-                    "anna.kowalska@zwarcie.com", "Anna", "Kowalska", "Elektryk"
-            ).insert(conn);
-            Integer w3 = new Worker(
-                    "piotr.nowak@drzazga.com", "Piotr", "Nowak", "Stolarz"
-            ).insert(conn);
+            Integer w1 = new Worker("marek.zielony@kapiekapie.com", "Marek", "Zielony", "Hydraulik").insert(conn);
+            Integer w2 = new Worker("anna.kowalska@zwarcie.com", "Anna", "Kowalska", "Elektryk").insert(conn);
+            Integer w3 = new Worker("piotr.nowak@drzazga.com", "Piotr", "Nowak", "Stolarz").insert(conn);
+            Integer w0 = new Worker("w", "Worker", "Testowy", "Stolarz").insert(conn);
 
             // 6) Defects
             System.out.println(" • Inserting defect types");
@@ -104,9 +102,21 @@ public class DataSeeder {
             ).insert(conn);
 
             new Registration(
-                    idMaryla, "Zepsute drzwi",    null,
+                    idMaryla, "Zepsute drzwi",    w0,
                     LocalDate.now(), k2,
                     "/images/24209.jpg",          "Zepsuly się drzwi do kuchni."
+            ).insert(conn);
+
+            new Registration(
+                    idMaryla, "Zepsute krzeslo",    w0,
+                    LocalDate.now(), k2,
+                    "/images/24206.jpg",          "Zepsulo sie krzeslo kuchni."
+            ).insert(conn);
+
+            new Registration(
+                    idMaryla, "Zepsuty stol",    w0,
+                    LocalDate.now(), k2,
+                    "/images/24222.jpg",          "Oberwana noga od stolu."
             ).insert(conn);
 
             System.out.println("Data seeding completed successfully");

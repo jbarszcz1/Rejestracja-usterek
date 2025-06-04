@@ -6,41 +6,45 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class Account {
+    public enum UserType {
+        ADMIN, RESIDENT, WORKER
+    }
+
     private final String email;
     private final String password;
+    private final UserType userType;
 
-    public Account(String email, String password) {
+    public Account(String email, String password, UserType userType) {
         this.email = email;
         this.password = password;
+        this.userType = userType;
     }
 
-    /**
-     * Adding account to accounts.
-     * If successful returns true.
-     */
-
-    public boolean insert(Connection conn) {
-        String sql = "INSERT INTO accounts(email, password) VALUES(?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email);
-            ps.setString(2, password);
-            return ps.executeUpdate() == 1;
-        } catch (SQLException ex) {
-            System.err.println("Account.insert error: " + ex.getMessage());
-            return false;
-        }
+    public String getEmail() {
+        return email;
     }
-    public static boolean match(Connection conn, String email, String password) {
-        String sql = "SELECT 1 FROM accounts WHERE email = ? AND password = ?";
+    public String getPassword() {
+        return password;
+    }
+    public UserType getUserType() {
+        return userType;
+    }
+
+    public static Account.UserType getUserTypeIfMatch(Connection conn, String email, String password) {
+        String sql = "SELECT user_type FROM accounts WHERE email = ? AND password = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, email);
-            ps.setString(2, password);
+            ps.setString(2, password); // In production, use hashed password!
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next(); // jeśli coś zwróciło, to znaczy, że login i hasło się zgadzają
+                if (rs.next()) {
+                    String typeStr = rs.getString("user_type");
+                    return Account.UserType.valueOf(typeStr);
+                }
             }
         } catch (SQLException e) {
-            System.err.println("Resident.match error: " + e.getMessage());
+            System.err.println("Account.getUserTypeIfMatch error: " + e.getMessage());
         }
-        return false;
+        return null;
     }
+
 }

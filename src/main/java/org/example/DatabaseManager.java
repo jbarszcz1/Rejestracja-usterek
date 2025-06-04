@@ -34,7 +34,8 @@ public class DatabaseManager {
             // Table Account
             String createAccountsTable = "CREATE TABLE IF NOT EXISTS accounts (" +
                     "email VARCHAR(100) PRIMARY KEY," +
-                    "password VARCHAR(100) NOT NULL" +
+                    "password VARCHAR(100) NOT NULL," +
+                    "user_type VARCHAR(50) NOT NULL" +
                     ")";
             stmt.execute(createAccountsTable);
 
@@ -55,7 +56,7 @@ public class DatabaseManager {
                     "first_name VARCHAR(50) NOT NULL," +
                     "name VARCHAR(50) NOT NULL," +
                     "room_id INTEGER," +
-                    "FOREIGN KEY (email) REFERENCES accounts(email)," +
+                    "FOREIGN KEY (email) REFERENCES accounts(email) ON UPDATE CASCADE," +
                     "FOREIGN KEY (room_id) REFERENCES rooms(room_id)" +
                     ")";
             stmt.execute(createResidentsTable);
@@ -66,6 +67,16 @@ public class DatabaseManager {
                     ")";
             stmt.execute(createWorkerFuncTable);
 
+            // Table Admins
+            String createAdminsTable = "CREATE TABLE IF NOT EXISTS admins (" +
+                    "admin_id SERIAL PRIMARY KEY," +
+                    "email VARCHAR(100) UNIQUE NOT NULL," +
+                    "first_name VARCHAR(50) NOT NULL," +
+                    "name VARCHAR(50) NOT NULL," +
+                    "FOREIGN KEY (email) REFERENCES accounts(email) ON UPDATE CASCADE" +
+                    ")";
+            stmt.execute(createAdminsTable);
+
             // Table Workers
             String createWorkersTable = "CREATE TABLE IF NOT EXISTS workers (" +
                     "worker_id SERIAL PRIMARY KEY," +
@@ -73,7 +84,7 @@ public class DatabaseManager {
                     "first_name VARCHAR(50) NOT NULL," +
                     "name VARCHAR(50) NOT NULL," +
                     "worker_func VARCHAR(100) NOT NULL," +
-                    "FOREIGN KEY (email) REFERENCES accounts(email)," +
+                    "FOREIGN KEY (email) REFERENCES accounts(email) ON UPDATE CASCADE," +
                     "FOREIGN KEY (worker_func) REFERENCES worker_functions(func_name)" +
                     ")";
             stmt.execute(createWorkersTable);
@@ -139,6 +150,33 @@ public class DatabaseManager {
             System.out.println("Error while checking if tables empty: " + e.getMessage());
         }
         return true;
+    }
+
+    public static void clearTables(Connection conn) {
+        String[] tables = {
+                "registrations",
+                "residents_in_rooms",
+                "workers",
+                "defects",
+                "residents",
+                "rooms",
+                "accounts",
+                "worker_functions",
+        };
+        try(Statement stmt = conn.createStatement()){
+            stmt.execute("SET session_replication_role = 'replica';");
+
+            for (String table : tables) {
+                stmt.executeUpdate("TRUNCATE TABLE " + table + " RESTART IDENTITY CASCADE;"); // CASCADE - relations
+            }
+
+            stmt.execute("SET session_replication_role = 'origin';");
+
+            System.out.println("Tables cleared successfully!");
+        }
+        catch (SQLException e) {
+            System.out.println("Error while clearing tables: " + e.getMessage());
+        }
     }
 
     /*
