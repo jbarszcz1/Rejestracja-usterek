@@ -1,245 +1,359 @@
+// === WorkerWindow.java ===
 package org.example;
 
+import com.formdev.flatlaf.FlatLightLaf;
+
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.border.*;
+import javax.swing.table.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.*;
+import java.io.File;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.util.List;
 
 public class WorkerWindow extends JFrame {
     private final Connection connection;
     private final int workerId;
-    private DefaultTableModel tableModel;
+    private final WorkerDAO workerDAO;
     private JTable table;
+    private DefaultTableModel tableModel;
     private final JPanel contentPanel;
+    private final JTabbedPane tabbedPane;
+
+    private static final Font FONT_HEADER = new Font("Segoe UI", Font.BOLD, 24);
+    private static final Font FONT_REGULAR = new Font("Segoe UI", Font.PLAIN, 14);
+    private static final Color PRIMARY_COLOR = new Color(74, 144, 226);
+    private static final Color SUCCESS_COLOR = new Color(76, 175, 80);
+    private static final Color WARNING_COLOR = new Color(255, 152, 0);
+    private static final Color DANGER_COLOR = new Color(244, 67, 54);
+    private static final Color LIGHT_GREEN = new Color(210, 232, 209);
+    private static final Color CARD_BACKGROUND = Color.WHITE;
+    private static final Color TEXT_PRIMARY = new Color(33, 37, 41);
+    private static final Color TEXT_SECONDARY = new Color(108, 117, 125);
+    private static final Color BORDER_COLOR = new Color(222, 226, 230);
 
     public WorkerWindow(Connection connection, int workerId) {
         this.connection = connection;
         this.workerId = workerId;
+        this.workerDAO = new WorkerDAO(connection);
+
+        try {
+            UIManager.setLookAndFeel(new FlatLightLaf());
+        } catch (Exception ignored) {}
 
         setTitle("Panel Pracownika");
-        setSize(900, 550);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(1200, 800);
         setLocationRelativeTo(null);
 
-        JPanel menuPanel = new JPanel();
-        menuPanel.setLayout(new BoxLayout(menuPanel, BoxLayout.Y_AXIS));
-        JButton defectsButton = new JButton("Usterki");
-        JButton historyButton = new JButton("Historia");
-        JButton accountButton = new JButton("Moje konto");
-
-        menuPanel.add(defectsButton);
-        menuPanel.add(Box.createVerticalStrut(10));
-        menuPanel.add(historyButton);
-        menuPanel.add(Box.createVerticalGlue());
-        menuPanel.add(accountButton);
-
         contentPanel = new JPanel(new BorderLayout());
-        add(contentPanel, BorderLayout.CENTER);
-        add(menuPanel, BorderLayout.WEST);
+        contentPanel.setBackground(LIGHT_GREEN);
+        contentPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        defectsButton.addActionListener(e -> showDefectsView());
-        historyButton.addActionListener(e -> showHistoryView());
-        accountButton.addActionListener(e -> showAccountView());
+        tabbedPane = new JTabbedPane();
+        tabbedPane.setFont(FONT_REGULAR);
+        tabbedPane.addTab("Zgłoszenia", createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false));
+        tabbedPane.addTab("Historia", createDefectsCard("Historia usterek", workerDAO.loadRegistrations(workerId, true), true));
+        tabbedPane.addTab("Moje konto", createAccountCard());
 
-        showDefectsView();
-
+        contentPanel.add(tabbedPane, BorderLayout.CENTER);
+        setContentPane(contentPanel);
         setVisible(true);
     }
 
-    private void showDefectsView() {
-        contentPanel.removeAll();
+    private JPanel createDefectsCard(String title, List<Object[]> data, boolean history) {
+        JPanel card = createCard();
+        card.setLayout(new BorderLayout());
 
-        tableModel = new DefaultTableModel(new Object[]{
-                "Data", "Usterka", "Opis", "Pokój", "Zgłaszający", "Status"
-        }, 0) {
-            @Override
+        JLabel titleLabel = new JLabel(title);
+        titleLabel.setFont(FONT_HEADER);
+        titleLabel.setForeground(TEXT_PRIMARY);
+        titleLabel.setBorder(new EmptyBorder(0, 0, 15, 0));
+
+        JPanel titlePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        titlePanel.setBackground(CARD_BACKGROUND);
+        titlePanel.add(titleLabel);
+
+        tableModel = new DefaultTableModel(new String[]{"Data", "Usterka", "Opis", "Pokój", "Zgłaszający", "Status", "Zdjęcie"}, 0) {
             public boolean isCellEditable(int row, int column) {
-                return false;
+                return column == 6;
             }
         };
+        for (Object[] row : data) tableModel.addRow(row);
 
         table = new JTable(tableModel);
-        JScrollPane scrollPane = new JScrollPane(table);
+        styleTable(table);
+        table.getColumn("Zdjęcie").setCellRenderer(new ShowButtonRenderer());
+        table.getColumn("Zdjęcie").setCellEditor(new ShowButtonEditor(new JCheckBox()));
 
-        table.addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent e) {
-                int row = table.rowAtPoint(e.getPoint());
-                int col = table.columnAtPoint(e.getPoint());
-                if (col == 2 && row != -1) {
-                    String fullDescription = (String) tableModel.getValueAt(row, col);
-                    JOptionPane.showMessageDialog(
-                            WorkerWindow.this,
-                            fullDescription,
-                            "Pełen opis usterki",
-                            JOptionPane.INFORMATION_MESSAGE
-                    );
-                }
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(CARD_BACKGROUND);
+
+        card.add(titlePanel, BorderLayout.NORTH);
+        card.add(scroll, BorderLayout.CENTER);
+
+        if (!history) {
+            JButton completeBtn = createModernButton("Oznacz jako zakończone", SUCCESS_COLOR);
+            completeBtn.addActionListener(e -> markSelectedAsCompleted());
+            JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            bottomPanel.setBackground(CARD_BACKGROUND);
+            bottomPanel.add(completeBtn);
+            card.add(bottomPanel, BorderLayout.SOUTH);
+        }
+
+        return card;
+    }
+
+    private JPanel createAccountCard() {
+        JPanel card = createCard();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+
+        JLabel titleLabel = new JLabel("Moje konto");
+        titleLabel.setFont(FONT_HEADER);
+        titleLabel.setForeground(TEXT_PRIMARY);
+        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(titleLabel);
+        card.add(Box.createVerticalStrut(20));
+
+        List<String[]> details = workerDAO.getWorkerAccountDetails(workerId);
+        for (String[] pair : details) {
+            JLabel label = new JLabel(pair[0] + ": " + pair[1]);
+            label.setFont(FONT_REGULAR);
+            label.setForeground(TEXT_SECONDARY);
+            label.setAlignmentX(Component.LEFT_ALIGNMENT);
+            card.add(label);
+            card.add(Box.createVerticalStrut(10));
+        }
+
+        JButton changePassBtn = createModernButton("Zmień hasło", WARNING_COLOR);
+        changePassBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+        changePassBtn.addActionListener(e -> openChangePasswordDialog());
+
+        card.add(Box.createVerticalStrut(20));
+        card.add(changePassBtn);
+        return card;
+    }
+
+    private void openChangePasswordDialog() {
+        JDialog dialog = new JDialog(this, "Zmień hasło", true);
+        dialog.setSize(450, 400);
+        dialog.setLocationRelativeTo(this);
+        dialog.getContentPane().setBackground(CARD_BACKGROUND);
+
+        JPanel form = new JPanel();
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        form.setBorder(new EmptyBorder(30, 30, 30, 30));
+        form.setBackground(CARD_BACKGROUND);
+
+        JTextField emailField = new JTextField(workerDAO.getWorkerEmail(workerId));
+        emailField.setEnabled(false);
+        JPasswordField oldPass = new JPasswordField();
+        JPasswordField newPass = new JPasswordField();
+        JPasswordField repeatPass = new JPasswordField();
+
+        form.add(createFieldGroup("Email:", emailField));
+        form.add(Box.createVerticalStrut(15));
+        form.add(createFieldGroup("Aktualne hasło:", oldPass));
+        form.add(Box.createVerticalStrut(15));
+        form.add(createFieldGroup("Nowe hasło:", newPass));
+        form.add(Box.createVerticalStrut(15));
+        form.add(createFieldGroup("Powtórz nowe hasło:", repeatPass));
+        form.add(Box.createVerticalStrut(25));
+
+        JButton submit = createModernButton("Zmień hasło", SUCCESS_COLOR);
+        JButton cancel = createModernButton("Anuluj", DANGER_COLOR);
+
+        submit.addActionListener(e -> {
+            String current = new String(oldPass.getPassword());
+            String newp = new String(newPass.getPassword());
+            String repeat = new String(repeatPass.getPassword());
+
+            if (current.isEmpty() || newp.isEmpty() || repeat.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Wypełnij wszystkie pola.");
+                return;
+            }
+            if (!newp.equals(repeat)) {
+                JOptionPane.showMessageDialog(dialog, "Nowe hasła nie są zgodne.");
+                return;
+            }
+            if (newp.length() < 6) {
+                JOptionPane.showMessageDialog(dialog, "Hasło musi mieć co najmniej 6 znaków.");
+                return;
+            }
+
+            boolean success = workerDAO.updateWorkerPassword(workerId, current, newp);
+            if (success) {
+                JOptionPane.showMessageDialog(dialog, "Hasło zmienione.");
+                dialog.dispose();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Błędne aktualne hasło.");
             }
         });
 
-        JButton completeButton = new JButton("Oznacz jako zakończone");
-        completeButton.addActionListener(this::handleMarkCompleted);
-        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        bottomPanel.add(completeButton);
+        cancel.addActionListener(e -> dialog.dispose());
 
-        contentPanel.add(scrollPane, BorderLayout.CENTER);
-        contentPanel.add(bottomPanel, BorderLayout.SOUTH);
-        loadRegistrations(false);
-        contentPanel.revalidate();
-        contentPanel.repaint();
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        buttons.setBackground(CARD_BACKGROUND);
+        buttons.add(submit);
+        buttons.add(cancel);
+
+        form.add(buttons);
+        dialog.add(form);
+        dialog.setVisible(true);
     }
 
-    private void showHistoryView() {
-        contentPanel.removeAll();
+    private JPanel createFieldGroup(String label, JComponent component) {
+        JPanel group = new JPanel();
+        group.setLayout(new BoxLayout(group, BoxLayout.Y_AXIS));
+        group.setBackground(CARD_BACKGROUND);
 
-        DefaultTableModel historyModel = new DefaultTableModel(new Object[]{
-                "Data", "Usterka", "Opis", "Pokój", "Zgłaszający"
-        }, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
+        JLabel fieldLabel = new JLabel(label);
+        fieldLabel.setFont(FONT_REGULAR);
+        fieldLabel.setForeground(TEXT_PRIMARY);
+        fieldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JTable historyTable = new JTable(historyModel);
-        JScrollPane scrollPane = new JScrollPane(historyTable);
-        contentPanel.add(scrollPane, BorderLayout.CENTER);
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
+        component.setMaximumSize(new Dimension(300, 35));
 
-        String sql = "SELECT r.date, r.defect_name, r.description, rm.room_name, res.first_name, res.name " +
-                "FROM registrations r " +
-                "JOIN rooms rm ON r.room_id = rm.room_id " +
-                "JOIN residents res ON r.user_id = res.user_id " +
-                "WHERE r.worker_id = ? AND r.completed = TRUE";
-
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setInt(1, workerId);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                String date = rs.getDate("date").toString();
-                String defect = rs.getString("defect_name");
-                String desc = rs.getString("description");
-                String room = rs.getString("room_name");
-                String resident = rs.getString("first_name") + " " + rs.getString("name");
-
-                historyModel.addRow(new Object[]{date, defect, desc, room, resident});
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Błąd podczas ładowania historii: " + e.getMessage());
-        }
-
-        contentPanel.revalidate();
-        contentPanel.repaint();
+        group.add(fieldLabel);
+        group.add(Box.createVerticalStrut(5));
+        group.add(component);
+        return group;
     }
 
-    private void showAccountView() {
-        contentPanel.removeAll();
+    private JButton createModernButton(String text, Color bg) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        button.setForeground(Color.WHITE);
+        button.setBackground(bg);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(150, 40));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(new EmptyBorder(10, 20, 10, 20));
+        return button;
+    }
 
+    private JPanel createCard() {
         JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-
-        String sql = "SELECT first_name, name, email, worker_func FROM workers WHERE worker_id = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setInt(1, workerId);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                panel.add(new JLabel("Imię: " + rs.getString("first_name")));
-                panel.add(new JLabel("Nazwisko: " + rs.getString("name")));
-                panel.add(new JLabel("Email: " + rs.getString("email")));
-                panel.add(new JLabel("Specjalizacja: " + rs.getString("worker_func")));
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Błąd podczas ładowania konta: " + e.getMessage());
-        }
-
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        contentPanel.add(panel, BorderLayout.NORTH);
-        contentPanel.revalidate();
-        contentPanel.repaint();
+        panel.setBackground(CARD_BACKGROUND);
+        panel.setBorder(new CompoundBorder(new LineBorder(BORDER_COLOR, 1, true), new EmptyBorder(20, 25, 20, 25)));
+        return panel;
     }
 
-    private void loadRegistrations(boolean completedOnly) {
-        tableModel.setRowCount(0);
+    private void styleTable(JTable table) {
+        table.setFont(FONT_REGULAR);
+        table.setRowHeight(35);
+        table.setGridColor(BORDER_COLOR);
+        table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+        table.setSelectionBackground(new Color(200, 220, 240));
 
-        String sql = "SELECT r.registration_id, r.date, r.defect_name, r.description, rm.room_name, res.first_name, res.name, r.completed " +
-                "FROM registrations r " +
-                "JOIN rooms rm ON r.room_id = rm.room_id " +
-                "JOIN residents res ON r.user_id = res.user_id " +
-                "WHERE r.worker_id = ?" + (completedOnly ? " AND r.completed = TRUE" : " AND r.completed = FALSE");
+        JTableHeader header = table.getTableHeader();
+        header.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        header.setBackground(LIGHT_GREEN);
+        header.setForeground(TEXT_PRIMARY);
+        header.setReorderingAllowed(false);
 
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setInt(1, workerId);
-            ResultSet rs = ps.executeQuery();
-            boolean hasResults = false;
-            while (rs.next()) {
-                hasResults = true;
-                String date = rs.getDate("date").toString();
-                String defect = rs.getString("defect_name");
-                String desc = rs.getString("description");
-                String room = rs.getString("room_name");
-                String resident = rs.getString("first_name") + " " + rs.getString("name");
-                boolean completed = rs.getBoolean("completed");
-                String status = completed ? "Zakończone" : "W toku";
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                c.setFont(FONT_REGULAR);
+                c.setBackground(row % 2 == 0 ? CARD_BACKGROUND : LIGHT_GREEN);
+                c.setForeground(TEXT_PRIMARY);
 
-                tableModel.addRow(new Object[]{date, defect, desc, room, resident, status});
+                if (column == 5 && value != null) {
+                    if (value.toString().equals("Zakończone")) {
+                        c.setForeground(SUCCESS_COLOR);
+                        c.setFont(c.getFont().deriveFont(Font.BOLD));
+                    } else if (value.toString().equals("W toku")) {
+                        c.setForeground(WARNING_COLOR);
+                        c.setFont(c.getFont().deriveFont(Font.BOLD));
+                    }
+                }
+
+                setBorder(new EmptyBorder(5, 10, 5, 10));
+                return c;
             }
-            if (!hasResults && !completedOnly) {
-                contentPanel.removeAll();
-                JLabel label = new JLabel("Praca ukończona. Brak usterek do naprawy.");
-                label.setHorizontalAlignment(SwingConstants.CENTER);
-                label.setFont(new Font("Arial", Font.BOLD, 18));
-                contentPanel.add(label, BorderLayout.CENTER);
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Błąd podczas ładowania zgłoszeń: " + e.getMessage());
-        }
-
-        contentPanel.revalidate();
-        contentPanel.repaint();
+        });
     }
 
-    private void handleMarkCompleted(ActionEvent e) {
-        int selectedRow = table.getSelectedRow();
-        if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Wybierz zgłoszenie do oznaczenia.");
+    private void markSelectedAsCompleted() {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Wybierz zgłoszenie.");
             return;
         }
 
-        String date = (String) tableModel.getValueAt(selectedRow, 0);
-        String defect = (String) tableModel.getValueAt(selectedRow, 1);
-        String room = (String) tableModel.getValueAt(selectedRow, 3);
+        String date = (String) tableModel.getValueAt(row, 0);
+        String defect = (String) tableModel.getValueAt(row, 1);
+        String room = (String) tableModel.getValueAt(row, 3);
 
-        String findIdSql = "SELECT registration_id FROM registrations r " +
-                "JOIN rooms rm ON r.room_id = rm.room_id " +
-                "WHERE r.worker_id = ? AND r.defect_name = ? AND r.date = ? AND rm.room_name = ? LIMIT 1";
-
-        try (PreparedStatement findStmt = connection.prepareStatement(findIdSql)) {
-            findStmt.setInt(1, workerId);
-            findStmt.setString(2, defect);
-            findStmt.setDate(3, java.sql.Date.valueOf(date));
-            findStmt.setString(4, room);
-
-            ResultSet rs = findStmt.executeQuery();
-            if (rs.next()) {
-                int registrationId = rs.getInt("registration_id");
-
-                String updateSql = "UPDATE registrations SET completed = TRUE WHERE registration_id = ?";
-                try (PreparedStatement ps = connection.prepareStatement(updateSql)) {
-                    ps.setInt(1, registrationId);
-                    ps.executeUpdate();
-                    JOptionPane.showMessageDialog(this, "Zgłoszenie oznaczone jako zakończone.");
-                    showDefectsView();
-                }
-            } else {
-                JOptionPane.showMessageDialog(this, "Nie udało się znaleźć zgłoszenia w bazie.");
-            }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Błąd przy aktualizacji zgłoszenia: " + ex.getMessage());
+        boolean updated = workerDAO.markAsCompleted(workerId, defect, date, room);
+        if (updated) {
+            JOptionPane.showMessageDialog(this, "Zgłoszenie zakończone.");
+            tabbedPane.setComponentAt(0, createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false));
+        } else {
+            JOptionPane.showMessageDialog(this, "Nie udało się oznaczyć zgłoszenia.");
         }
+    }
+
+    private class ShowButtonRenderer extends JButton implements TableCellRenderer {
+        public ShowButtonRenderer() {
+            setOpaque(true);
+            setText("Pokaż");
+            setFont(FONT_REGULAR);
+            setBackground(PRIMARY_COLOR);
+            setForeground(Color.WHITE);
+            setFocusPainted(false);
+            setBorderPainted(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        }
+
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            return this;
+        }
+    }
+
+    private class ShowButtonEditor extends DefaultCellEditor {
+        private final JButton button = new JButton("Pokaż");
+        private String imageUrl;
+
+        public ShowButtonEditor(JCheckBox checkBox) {
+            super(checkBox);
+            button.setFont(FONT_REGULAR);
+            button.setBackground(PRIMARY_COLOR);
+            button.setForeground(Color.WHITE);
+            button.setFocusPainted(false);
+            button.setBorderPainted(false);
+            button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            button.addActionListener(e -> showImageDialog(imageUrl));
+        }
+
+        public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {
+            imageUrl = (String) table.getModel().getValueAt(row, 6);
+            return button;
+        }
+
+        public Object getCellEditorValue() {
+            return "Pokaż";
+        }
+    }
+
+    private void showImageDialog(String imagePath) {
+        File file = new File("images/" + imagePath);
+        if (!file.exists()) {
+            JOptionPane.showMessageDialog(this, "Plik obrazu nie istnieje: " + file.getPath());
+            return;
+        }
+
+        ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+        JLabel label = new JLabel(icon);
+        JScrollPane scrollPane = new JScrollPane(label);
+        scrollPane.setPreferredSize(new Dimension(500, 500));
+
+        JOptionPane.showMessageDialog(this, scrollPane, "Podgląd zdjęcia", JOptionPane.PLAIN_MESSAGE);
     }
 }
