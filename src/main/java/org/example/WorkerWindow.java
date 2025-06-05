@@ -1,4 +1,3 @@
-// === WorkerWindow.java ===
 package org.example;
 
 import com.formdev.flatlaf.FlatLightLaf;
@@ -19,7 +18,8 @@ public class WorkerWindow extends JFrame {
     private JTable table;
     private DefaultTableModel tableModel;
     private final JPanel contentPanel;
-    private final JTabbedPane tabbedPane;
+    private final CardLayout cardLayout;
+    private final JPanel mainView;
 
     private static final Font FONT_HEADER = new Font("Segoe UI", Font.BOLD, 24);
     private static final Font FONT_REGULAR = new Font("Segoe UI", Font.PLAIN, 14);
@@ -51,13 +51,30 @@ public class WorkerWindow extends JFrame {
         contentPanel.setBackground(LIGHT_GREEN);
         contentPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        tabbedPane = new JTabbedPane();
-        tabbedPane.setFont(FONT_REGULAR);
-        tabbedPane.addTab("Zgłoszenia", createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false));
-        tabbedPane.addTab("Historia", createDefectsCard("Historia usterek", workerDAO.loadRegistrations(workerId, true), true));
-        tabbedPane.addTab("Moje konto", createAccountCard());
+        JPanel tabButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
+        tabButtons.setBackground(LIGHT_GREEN);
 
-        contentPanel.add(tabbedPane, BorderLayout.CENTER);
+        JButton btnDefects = createModernButton("Zgłoszenia", PRIMARY_COLOR);
+        JButton btnHistory = createModernButton("Historia", WARNING_COLOR);
+        JButton btnAccount = createModernButton("Moje konto", SUCCESS_COLOR);
+
+        cardLayout = new CardLayout();
+        mainView = new JPanel(cardLayout);
+
+        mainView.add(createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false), "defects");
+        mainView.add(createDefectsCard("Historia usterek", workerDAO.loadRegistrations(workerId, true), true), "history");
+        mainView.add(createAccountCard(), "account");
+
+        btnDefects.addActionListener(e -> cardLayout.show(mainView, "defects"));
+        btnHistory.addActionListener(e -> cardLayout.show(mainView, "history"));
+        btnAccount.addActionListener(e -> cardLayout.show(mainView, "account"));
+
+        tabButtons.add(btnDefects);
+        tabButtons.add(btnHistory);
+        tabButtons.add(btnAccount);
+
+        contentPanel.add(tabButtons, BorderLayout.NORTH);
+        contentPanel.add(mainView, BorderLayout.CENTER);
         setContentPane(contentPanel);
         setVisible(true);
     }
@@ -87,6 +104,20 @@ public class WorkerWindow extends JFrame {
         table.getColumn("Zdjęcie").setCellRenderer(new ShowButtonRenderer());
         table.getColumn("Zdjęcie").setCellEditor(new ShowButtonEditor(new JCheckBox()));
 
+        table.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int row = table.rowAtPoint(e.getPoint());
+                    int column = table.columnAtPoint(e.getPoint());
+                    if (column == 2 && row != -1) {
+                        String defect = (String) table.getValueAt(row, 1);
+                        String description = (String) table.getValueAt(row, column);
+                        showDefectDetails(defect, description);
+                    }
+                }
+            }
+        });
+
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(null);
         scroll.getViewport().setBackground(CARD_BACKGROUND);
@@ -96,6 +127,7 @@ public class WorkerWindow extends JFrame {
 
         if (!history) {
             JButton completeBtn = createModernButton("Oznacz jako zakończone", SUCCESS_COLOR);
+            completeBtn.setPreferredSize(new Dimension(240, 45));
             completeBtn.addActionListener(e -> markSelectedAsCompleted());
             JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
             bottomPanel.setBackground(CARD_BACKGROUND);
@@ -104,6 +136,52 @@ public class WorkerWindow extends JFrame {
         }
 
         return card;
+    }
+
+    private void showDefectDetails(String defectTitle, String description) {
+        JDialog dialog = new JDialog(this, "Szczegóły usterki", true);
+        dialog.setSize(500, 400);
+        dialog.setLocationRelativeTo(this);
+        dialog.getContentPane().setBackground(CARD_BACKGROUND);
+
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
+        panel.setBackground(CARD_BACKGROUND);
+
+        JLabel titleLabel = new JLabel(defectTitle);
+        titleLabel.setFont(FONT_HEADER);
+        titleLabel.setForeground(TEXT_PRIMARY);
+        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JTextArea textArea = new JTextArea(description);
+        textArea.setFont(FONT_REGULAR);
+        textArea.setLineWrap(true);
+        textArea.setWrapStyleWord(true);
+        textArea.setEditable(false);
+        textArea.setBackground(CARD_BACKGROUND);
+        textArea.setBorder(new CompoundBorder(
+                new LineBorder(BORDER_COLOR, 1),
+                new EmptyBorder(10, 10, 10, 10)
+        ));
+
+        JScrollPane scroll = new JScrollPane(textArea);
+        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        scroll.setPreferredSize(new Dimension(440, 200));
+        scroll.setBorder(null);
+
+        JButton closeButton = createModernButton("Zamknij", PRIMARY_COLOR);
+        closeButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        closeButton.addActionListener(e -> dialog.dispose());
+
+        panel.add(titleLabel);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(scroll);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(closeButton);
+
+        dialog.setContentPane(panel);
+        dialog.setVisible(true);
     }
 
     private JPanel createAccountCard() {
@@ -194,14 +272,52 @@ public class WorkerWindow extends JFrame {
 
         cancel.addActionListener(e -> dialog.dispose());
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        JPanel buttons = new JPanel();
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
         buttons.setBackground(CARD_BACKGROUND);
+        buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        buttons.add(Box.createHorizontalGlue());
         buttons.add(submit);
+        buttons.add(Box.createRigidArea(new Dimension(15, 0)));
         buttons.add(cancel);
+        buttons.add(Box.createHorizontalGlue());
+
 
         form.add(buttons);
         dialog.add(form);
         dialog.setVisible(true);
+    }
+
+    private void markSelectedAsCompleted() {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Wybierz zgłoszenie.");
+            return;
+        }
+
+        String date = (String) tableModel.getValueAt(row, 0);
+        String defect = (String) tableModel.getValueAt(row, 1);
+        String room = (String) tableModel.getValueAt(row, 3);
+
+        boolean updated = workerDAO.markAsCompleted(workerId, defect, date, room);
+        if (updated) {
+            JOptionPane.showMessageDialog(this, "Zgłoszenie zakończone.");
+            mainView.removeAll();
+            mainView.add(createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false), "defects");
+            mainView.add(createDefectsCard("Historia usterek", workerDAO.loadRegistrations(workerId, true), true), "history");
+            mainView.add(createAccountCard(), "account");
+            cardLayout.show(mainView, "defects");
+        } else {
+            JOptionPane.showMessageDialog(this, "Nie udało się oznaczyć zgłoszenia.");
+        }
+    }
+
+    private JPanel createCard() {
+        JPanel panel = new JPanel();
+        panel.setBackground(CARD_BACKGROUND);
+        panel.setBorder(new CompoundBorder(new LineBorder(BORDER_COLOR, 1, true), new EmptyBorder(20, 25, 20, 25)));
+        return panel;
     }
 
     private JPanel createFieldGroup(String label, JComponent component) {
@@ -230,17 +346,10 @@ public class WorkerWindow extends JFrame {
         button.setBackground(bg);
         button.setFocusPainted(false);
         button.setBorderPainted(false);
-        button.setPreferredSize(new Dimension(150, 40));
+        button.setPreferredSize(new Dimension(180, 40));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.setBorder(new EmptyBorder(10, 20, 10, 20));
         return button;
-    }
-
-    private JPanel createCard() {
-        JPanel panel = new JPanel();
-        panel.setBackground(CARD_BACKGROUND);
-        panel.setBorder(new CompoundBorder(new LineBorder(BORDER_COLOR, 1, true), new EmptyBorder(20, 25, 20, 25)));
-        return panel;
     }
 
     private void styleTable(JTable table) {
@@ -278,26 +387,6 @@ public class WorkerWindow extends JFrame {
                 return c;
             }
         });
-    }
-
-    private void markSelectedAsCompleted() {
-        int row = table.getSelectedRow();
-        if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Wybierz zgłoszenie.");
-            return;
-        }
-
-        String date = (String) tableModel.getValueAt(row, 0);
-        String defect = (String) tableModel.getValueAt(row, 1);
-        String room = (String) tableModel.getValueAt(row, 3);
-
-        boolean updated = workerDAO.markAsCompleted(workerId, defect, date, room);
-        if (updated) {
-            JOptionPane.showMessageDialog(this, "Zgłoszenie zakończone.");
-            tabbedPane.setComponentAt(0, createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false));
-        } else {
-            JOptionPane.showMessageDialog(this, "Nie udało się oznaczyć zgłoszenia.");
-        }
     }
 
     private class ShowButtonRenderer extends JButton implements TableCellRenderer {
@@ -349,11 +438,56 @@ public class WorkerWindow extends JFrame {
             return;
         }
 
-        ImageIcon icon = new ImageIcon(file.getAbsolutePath());
-        JLabel label = new JLabel(icon);
-        JScrollPane scrollPane = new JScrollPane(label);
-        scrollPane.setPreferredSize(new Dimension(500, 500));
+        JDialog dialog = new JDialog(this, "Podgląd zdjęcia", true);
+        dialog.setSize(550, 500);
+        dialog.setLocationRelativeTo(this);
+        dialog.getContentPane().setBackground(CARD_BACKGROUND);
 
-        JOptionPane.showMessageDialog(this, scrollPane, "Podgląd zdjęcia", JOptionPane.PLAIN_MESSAGE);
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBackground(CARD_BACKGROUND);
+        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
+
+        JLabel imageLabel = new JLabel();
+        imageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        try {
+            ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+            Image image = icon.getImage();
+
+            int maxWidth = 500;
+            int maxHeight = 400;
+
+            int width = image.getWidth(null);
+            int height = image.getHeight(null);
+
+            if (width > 0 && height > 0) {
+                double scale = Math.min((double) maxWidth / width, (double) maxHeight / height);
+                int scaledWidth = (int) (width * scale);
+                int scaledHeight = (int) (height * scale);
+
+                Image scaledImage = image.getScaledInstance(scaledWidth, scaledHeight, Image.SCALE_SMOOTH);
+                imageLabel.setIcon(new ImageIcon(scaledImage));
+            } else {
+                imageLabel.setText("Nie można załadować obrazu");
+                imageLabel.setForeground(DANGER_COLOR);
+            }
+        } catch (Exception e) {
+            imageLabel.setText("Błąd ładowania obrazu");
+            imageLabel.setForeground(DANGER_COLOR);
+            e.printStackTrace();
+        }
+
+        panel.add(imageLabel);
+        panel.add(Box.createVerticalStrut(20));
+
+        JButton closeButton = createModernButton("Zamknij", PRIMARY_COLOR);
+        closeButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        closeButton.addActionListener(e -> dialog.dispose());
+
+        panel.add(closeButton);
+
+        dialog.add(panel);
+        dialog.setVisible(true);
     }
 }
