@@ -48,20 +48,23 @@ public class AccountDAO {
         }
     }
 
-    public Account.UserType getUserTypeIfMatch(String email, String password) throws SQLException {
-        String sql = "SELECT user_type FROM accounts WHERE email = ? AND password = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setString(1, email);
-            ps.setString(2, password);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    String typeStr = rs.getString("user_type");
-                    return Account.UserType.valueOf(typeStr.toUpperCase());
-                }
-            }
+    public int delete(Account account) throws SQLException {
+        String sql = "DELETE FROM accounts WHERE email = ?";
+        try(PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, account.getEmail());
+            return ps.executeUpdate();
+
         }
-        return null;
     }
+    public boolean update_email(String newEmail, String oldEmail) throws SQLException {
+        String sql = "UPDATE accounts SET email = ? WHERE email = ?";
+        try(PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, newEmail);
+            ps.setString(2, oldEmail);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
 
     public void updatePassword(String email, String newHashedPassword) throws SQLException {
         String sql = "UPDATE accounts SET password = ? WHERE email = ?";
@@ -71,4 +74,6 @@ public class AccountDAO {
             stmt.executeUpdate();
         }
     }
+
+
 }

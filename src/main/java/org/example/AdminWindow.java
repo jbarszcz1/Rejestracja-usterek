@@ -15,9 +15,10 @@ import org.example.Account;
 public class AdminWindow extends JFrame {
 
     private final Connection connection;
-
+    private AccountDAO accountDAO;
     public AdminWindow(Connection conn) {
         this.connection = conn;
+        this.accountDAO = new AccountDAO(conn);
         setTitle("Admin Panel");
         setSize(1400, 600);
         setLocationRelativeTo(null);
@@ -154,10 +155,12 @@ public class AdminWindow extends JFrame {
                         ps.setInt(1, userId);
                         ps.executeUpdate();
                     }
-                    try (PreparedStatement ps = connection.prepareStatement("DELETE FROM accounts WHERE email = ?")) {
-                        ps.setString(1, email);
-                        ps.executeUpdate();
+                    Account account = accountDAO.getAccountByEmail(email);
+
+                    if (account != null) {
+                        accountDAO.delete(account);
                     }
+
                     model.removeRow(row);
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, "Error deleting resident: " + ex.getMessage());
@@ -309,21 +312,32 @@ public class AdminWindow extends JFrame {
                 try {
                     if (!oldEmail.equalsIgnoreCase(newEmail)) {
                         // Check if new email already exists in accounts
-                        try (PreparedStatement checkEmail = connection.prepareStatement("SELECT email FROM accounts WHERE email = ?")) {
-                            checkEmail.setString(1, newEmail);
-                            try (ResultSet rs = checkEmail.executeQuery()) {
-                                if (rs.next()) {
-                                    JOptionPane.showMessageDialog(this, "Email już istnieje. Użyj innego.", "Błąd", JOptionPane.ERROR_MESSAGE);
-                                    connection.rollback();
-                                    return;
+                        try{
+                        Account account = accountDAO.getAccountByEmail(newEmail);
+                            if (account != null) {
+
+                                JOptionPane.showMessageDialog(this, "Email już istnieje. Użyj innego.", "Błąd", JOptionPane.ERROR_MESSAGE);
+                                connection.rollback();
+                                return;
                                 }
-                            }
                         }
+
+                        catch (SQLException e) {
+                            e.printStackTrace();
+                            JOptionPane.showMessageDialog(this, "Błąd bazy danych: " + e.getMessage(),
+                                    "Błąd", JOptionPane.ERROR_MESSAGE);
+                        }
+
                         // Update accounts.email
-                        try (PreparedStatement ps = connection.prepareStatement("UPDATE accounts SET email = ? WHERE email = ?")) {
-                            ps.setString(1, newEmail);
-                            ps.setString(2, oldEmail);
-                            ps.executeUpdate();
+                        try {
+                            accountDAO.update_email(oldEmail, newEmail);
+                        }
+                        catch (SQLException e) {
+                            e.printStackTrace();
+                            JOptionPane.showMessageDialog(this, "Błąd podczas aktualizacji emaila: " + e.getMessage(),
+                                    "Błąd", JOptionPane.ERROR_MESSAGE);
+                            connection.rollback();
+                            return;
                         }
                         // Update residents.email
                         try (PreparedStatement ps = connection.prepareStatement("UPDATE residents SET email = ? WHERE user_id = ?")) {
@@ -363,6 +377,10 @@ public class AdminWindow extends JFrame {
                             JOptionPane.showMessageDialog(this, "Nie udało się utworzyć konta dla mieszkańca.", "Błąd", JOptionPane.ERROR_MESSAGE);
                             return;
                         }
+                    }
+                    else{
+                        JOptionPane.showMessageDialog(this, "Nie udało się utworzyć konta dla mieszkańca. Konto o podanym email już istnieje.", "Błąd", JOptionPane.ERROR_MESSAGE);
+                        return;
                     }
                 } catch (SQLException ex) {
                     ex.printStackTrace();
@@ -642,23 +660,32 @@ public class AdminWindow extends JFrame {
 
                 String oldEmail = rowData.get(1).toString();
                 if (!oldEmail.equals(email)) {
-                    String updateAccountSql = "UPDATE accounts SET email = ? WHERE email = ?";
-                    try (PreparedStatement ps = connection.prepareStatement(updateAccountSql)) {
-                        ps.setString(1, email);
-                        ps.setString(2, oldEmail);
-                        ps.executeUpdate();
-                    }
+                    accountDAO.update_email(oldEmail, email);
                 }
 
             } else {
                 connection.setAutoCommit(false);
                 try {
-                    String insertAccountSql = "INSERT INTO accounts (email, password, user_type) VALUES (?, ?, ?)";
-                    try (PreparedStatement ps = connection.prepareStatement(insertAccountSql)) {
-                        ps.setString(1, email);
-                        ps.setString(2, "defaultPassword");
-                        ps.setString(3, "worker");
-                        ps.executeUpdate();
+
+                    // Insert account if not exists using AccountDAO
+                    AccountDAO accountDAO = new AccountDAO(connection);
+                    try {
+                        if (!accountDAO.existsByEmail(email)) {
+                            Account newAccount = new Account(email, "haslo", Account.UserType.WORKER);
+                            boolean inserted = accountDAO.insert(newAccount);
+                            if (!inserted) {
+                                JOptionPane.showMessageDialog(this, "Nie udało się utworzyć konta dla pracownika.", "Błąd", JOptionPane.ERROR_MESSAGE);
+                                return;
+                            }
+                        }
+                        else{
+                            JOptionPane.showMessageDialog(this, "Nie udało się utworzyć konta dla pracownika. Konto o podanym email już istnieje.", "Błąd", JOptionPane.ERROR_MESSAGE);
+                            return;
+                        }
+                    } catch (SQLException ex) {
+                        ex.printStackTrace();
+                        JOptionPane.showMessageDialog(this, "Błąd bazy danych podczas tworzenia konta: " + ex.getMessage(), "Błąd", JOptionPane.ERROR_MESSAGE);
+                        return;
                     }
 
                     String insertWorkerSql = "INSERT INTO workers (email, first_name, name, worker_func) VALUES (?, ?, ?, ?)";
@@ -681,7 +708,7 @@ public class AdminWindow extends JFrame {
 
             loadWorkers(model);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error saving worker: " + ex.getMessage());
+            JOptionPane.showMessageDialog(this, "Błąd w dodawaniu pracownika: " + ex.getMessage());
         }
     }
 
