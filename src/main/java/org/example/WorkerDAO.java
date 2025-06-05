@@ -144,4 +144,35 @@ public class WorkerDAO {
         byte[] hash = md.digest(password.getBytes("UTF-8"));
         return Base64.getEncoder().encodeToString(salt) + ":" + Base64.getEncoder().encodeToString(hash);
     }
+    public int insert(Worker worker) throws SQLException {
+        String sql = "INSERT INTO workers (email, first_name, name, worker_func) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, worker.getEmail());
+            ps.setString(2, worker.getFirstName());
+            ps.setString(3, worker.getLastName());
+            ps.setString(4, worker.getFuncName());
+            ps.executeUpdate();
+
+            ResultSet rs = ps.getGeneratedKeys();
+            if (rs.next()) {
+                return rs.getInt(1);  // zwraca worker_id
+            }
+        }
+        return -1;
+    }
+
+    public int fetchIdByEmail(String email) {
+        String sql = "SELECT worker_id FROM workers WHERE email = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt("worker_id");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return -1;
+    }
+
+
 }
