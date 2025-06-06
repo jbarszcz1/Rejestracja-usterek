@@ -144,13 +144,29 @@ public class AppWindow extends JFrame {
         iconLabel.setAlignmentY(Component.TOP_ALIGNMENT); // Align top with text panel
 
         // Add both to the outer panel
+        // Create a panel for right-side content (icon + button)
+        JPanel rightPanel = new JPanel();
+        rightPanel.setLayout(new BoxLayout(rightPanel, BoxLayout.Y_AXIS));
+        rightPanel.setOpaque(false);
+
+// Change Password button
+        JButton changePasswordButton = createModernButton("Zmień hasło", WARNING_COLOR);
+        changePasswordButton.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        rightPanel.add(changePasswordButton);
+        rightPanel.add(Box.createVerticalStrut(10));
+        rightPanel.add(iconLabel);
+
+// Add both to the outer panel
         outerPanel.add(textPanel);
-        outerPanel.add(Box.createHorizontalGlue()); // Push icon to the right
-        outerPanel.add(iconLabel);
+        outerPanel.add(Box.createHorizontalGlue());
+        outerPanel.add(rightPanel);
+
+// Register button event
+        changePasswordButton.addActionListener(e -> openChangePasswordDialog());
+
 
         return outerPanel;
     }
-
 
     private JPanel createControlPanel() {
         JPanel controlPanel = new JPanel();
@@ -173,7 +189,6 @@ public class AppWindow extends JFrame {
         // Styled buttons
         JButton refreshButton = createModernButton("Odśwież", PRIMARY_COLOR);
         JButton addDefectButton = createModernButton("Dodaj usterkę", SUCCESS_COLOR);
-        JButton changePasswordButton = createModernButton("Zmień hasło", WARNING_COLOR);
 
         // Add components to filters panel
         JPanel filtersContent = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
@@ -183,7 +198,6 @@ public class AppWindow extends JFrame {
         filtersContent.add(createFieldGroup("Kategoria:", categoryFilterComboBox));
         filtersContent.add(refreshButton);
         filtersContent.add(addDefectButton);
-        filtersContent.add(changePasswordButton);
 
         filtersCard.setLayout(new BorderLayout());
         filtersCard.add(createSectionTitle("Filtry i Akcje"), BorderLayout.NORTH);
@@ -812,7 +826,7 @@ public class AppWindow extends JFrame {
     }
 
     private void showDefectDetails(String defectName, String location) {
-        JDialog dialog = createModernDialog("Szczegóły usterki", 500, 500);
+        JDialog dialog = createModernDialog("Szczegóły usterki", 600, 800);
 
         JPanel contentPanel = new JPanel();
         contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
@@ -877,11 +891,39 @@ public class AppWindow extends JFrame {
 
                 if (imageUrl != null && !imageUrl.trim().isEmpty()) {
                     contentPanel.add(Box.createVerticalStrut(15));
-                    JLabel imageLabel = new JLabel("Załączone zdjęcie: " + imageUrl);
-                    imageLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-                    imageLabel.setForeground(PRIMARY_COLOR);
+
+                    JLabel imageLabel = new JLabel();
+                    imageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+                    try {
+                        ImageIcon icon = new ImageIcon(imageUrl);
+                        Image image = icon.getImage();
+
+                        int maxWidth = 400;
+                        int maxHeight = 300;
+
+                        int width = image.getWidth(null);
+                        int height = image.getHeight(null);
+
+                        if (width > 0 && height > 0) {
+                            double scale = Math.min((double) maxWidth / width, (double) maxHeight / height);
+                            int scaledWidth = (int) (width * scale);
+                            int scaledHeight = (int) (height * scale);
+
+                            Image scaledImage = image.getScaledInstance(scaledWidth, scaledHeight, Image.SCALE_SMOOTH);
+                            imageLabel.setIcon(new ImageIcon(scaledImage));
+                        } else {
+                            imageLabel.setText("Nie można załadować obrazu");
+                        }
+
+                    } catch (Exception e) {
+                        imageLabel.setText("Błąd ładowania obrazu");
+                        e.printStackTrace();
+                    }
+
                     contentPanel.add(imageLabel);
                 }
+
             }
 
         } catch (SQLException e) {
