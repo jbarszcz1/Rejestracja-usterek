@@ -826,7 +826,7 @@ public class AppWindow extends JFrame {
     }
 
     private void showDefectDetails(String defectName, String location) {
-        JDialog dialog = createModernDialog("Szczegóły usterki", 500, 500);
+        JDialog dialog = createModernDialog("Szczegóły usterki", 600, 800);
 
         JPanel contentPanel = new JPanel();
         contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));

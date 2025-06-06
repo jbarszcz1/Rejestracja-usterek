@@ -102,7 +102,9 @@ public class LoginScreen extends JFrame {
         }
 
         else if(email.length() == 1 && !email.equals("r") && !email.equals("w") && !email.equals("a") ||
-                email.length()>1 && !email.split("@")[1].equals("pw.edu.pl")) {
+                email.length()>1 && !email.split("@")[1].equals("pw.edu.pl")
+                        && !email.equals("marek.zielony@kapiekapie.com") && !email.equals("anna.kowalska@zwarcie.com")
+                        && !email.equals("piotr.nowak@drzazga.com") ) {
             statusLabel.setText("Nieprawidłowy format email!");
             return;
         }
