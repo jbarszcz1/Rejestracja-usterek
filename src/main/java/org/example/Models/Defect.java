@@ -13,6 +13,14 @@ public class Defect {
         this.funcName = funcName;
     }
 
+    public String defectName() {
+        return defectName;
+    }
+
+    public String funcName() {
+        return funcName;
+    }
+
     /** Adding defect to defects. */
     public boolean insert(Connection conn) {
         String sql = "INSERT INTO defects(defect_name, worker_func) VALUES(?, ?)";

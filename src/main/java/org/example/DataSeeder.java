@@ -45,9 +45,9 @@ public class DataSeeder {
             accountDAO.insert(new Account("piotr.nowak@drzazga.com", "TajneHaslo55", Account.UserType.WORKER));
             // 2) Rooms
             System.out.println(" • Inserting rooms");
-            Integer r101a   = new Room("101A",   101, 1).insert(conn);
-            Integer r213b   = new Room("213B",   213, 2).insert(conn);
-            Integer r350a   = new Room("350A",   350, 3).insert(conn);
+            Integer r101a   = new Room("101A",   "101", 1).insert(conn);
+            Integer r213b   = new Room("213B",   "213", 2).insert(conn);
+            Integer r350a   = new Room("350A",   "350", 3).insert(conn);
             Integer k2      = new Room("Kuchnia", null, 2).insert(conn);
 
             // 3) Residents + assignments

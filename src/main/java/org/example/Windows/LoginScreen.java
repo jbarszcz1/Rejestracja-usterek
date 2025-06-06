@@ -118,7 +118,10 @@ public class LoginScreen extends JFrame {
             dispose();
 
             switch (userType) {
-                case ADMIN -> new AdminWindow(connection);
+                case ADMIN -> {
+                    AdminWindow adminWindow= new AdminWindow(connection);
+                    adminWindow.setVisible(true);
+                }
                 case RESIDENT -> new AppWindow(connection, email); // Pass email to AppWindow
                 case WORKER -> {
                     int workerId = Worker.fetchIdByEmail(connection, email);

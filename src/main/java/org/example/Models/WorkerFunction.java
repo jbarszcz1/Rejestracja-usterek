@@ -11,6 +11,10 @@ public class WorkerFunction {
         this.funcName = funcName;
     }
 
+    public String funcName() {
+        return funcName;
+    }
+
     /** Adding worker functions. */
     public boolean insert(Connection conn) {
         String sql = "INSERT INTO worker_functions(func_name) VALUES(?)";

@@ -9,13 +9,24 @@ import java.sql.Types;
 
 public class Room {
     private final String roomName;
-    private final Integer segment;    // now an Integer (nullable)
+    private final String segment;    // now an Integer (nullable)
     private final int floorNumber;
 
-    public Room(String roomName, Integer segment, int floorNumber) {
+    public Room(String roomName, String segment, Integer floorNumber) {
         this.roomName   = roomName;
         this.segment    = segment;
         this.floorNumber = floorNumber;
+    }
+    public String getRoomName() {
+        return roomName;
+    }
+
+    public String getSegment() {
+        return segment;
+    }
+
+    public int getFloorNumber() {
+        return floorNumber;
     }
 
     /**
@@ -28,7 +39,7 @@ public class Room {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, roomName);
             if (segment != null) {
-                ps.setInt(2, segment);
+                ps.setString(2, segment);
             } else {
                 ps.setNull(2, Types.INTEGER);
             }

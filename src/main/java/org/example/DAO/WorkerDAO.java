@@ -2,6 +2,7 @@
 package org.example.DAO;
 
 import org.example.Models.Worker;
+import org.example.Models.WorkerFunction;
 
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -184,5 +185,83 @@ public class WorkerDAO {
         return -1;
     }
 
+    public String getWorkerNameById(int workerId) throws SQLException {
+        String sql = "SELECT first_name FROM workers WHERE worker_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, workerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("first_name");
+                } else {
+                    throw new SQLException("Nie znaleziono pracownika o ID: " + workerId);
+                }
+            }
+        }
+    }
+
+    public List<Worker> getAllWorkers() throws SQLException {
+        List<Worker> workers = new ArrayList<>();
+        String sql = "SELECT email, first_name, name, worker_func FROM workers";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                Worker w = new Worker(
+                        rs.getString("email"),
+                        rs.getString("first_name"),
+                        rs.getString("name"),
+                        rs.getString("worker_func")
+                );
+                workers.add(w);
+            }
+        }
+
+        return workers;
+    }
+
+    public List<WorkerFunction> getAllWorkerFunctions() throws SQLException {
+        List<WorkerFunction> functions = new ArrayList<>();
+        String sql = "SELECT func_name FROM worker_functions";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                functions.add(new WorkerFunction(
+                        rs.getString("func_name")
+                ));
+            }
+        }
+
+        return functions;
+    }
+
+    public void update(Worker worker) throws SQLException {
+        String sql = "UPDATE workers SET first_name = ?, name = ?, worker_func = ? WHERE email = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, worker.getFirstName());
+            stmt.setString(2, worker.getLastName());
+            stmt.setString(3, worker.getFuncName());
+            stmt.setString(4, worker.getEmail());
+            stmt.executeUpdate();
+        }
+    }
+
+    public void deleteByEmail(String email) throws SQLException {
+        String sql = "DELETE FROM workers WHERE email = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, email);
+            stmt.executeUpdate();
+        }
+    }
+
+    public boolean existsByEmail(String email) throws SQLException {
+        String sql = "SELECT 1 FROM workers WHERE email = ? LIMIT 1";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, email);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
 
 }
