@@ -72,15 +72,22 @@ public class WorkerDAO {
             ps.setString(2, defect);
             ps.setDate(3, java.sql.Date.valueOf(date));
             ps.setString(4, roomName);
-            ResultSet rs = ps.executeQuery();
 
+            System.out.println("[DEBUG][SQL] Szukanie ID zgłoszenia dla: " + defect + ", " + date + ", " + roomName);
+
+            ResultSet rs = ps.executeQuery();
             if (rs.next()) {
                 int regId = rs.getInt("registration_id");
+
                 String updateSql = "UPDATE registrations SET completed = TRUE WHERE registration_id = ?";
                 try (PreparedStatement upd = conn.prepareStatement(updateSql)) {
                     upd.setInt(1, regId);
-                    return upd.executeUpdate() == 1;
+                    boolean success = upd.executeUpdate() == 1;
+                    System.out.println("[DEBUG][SQL] Oznaczono jako zakończone? " + success);
+                    return success;
                 }
+            } else {
+                System.out.println("[DEBUG][SQL] Nie znaleziono zgłoszenia do oznaczenia.");
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -88,6 +95,7 @@ public class WorkerDAO {
 
         return false;
     }
+
 
     public String getWorkerEmail(int workerId) {
         String sql = "SELECT email FROM workers WHERE worker_id = ?";
