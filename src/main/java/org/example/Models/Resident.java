@@ -1,4 +1,6 @@
-package org.example;
+package org.example.Models;
+
+import org.example.DAO.ResidentDAO;
 
 import java.sql.Connection;
 

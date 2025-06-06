@@ -1,5 +1,7 @@
 // === WorkerDAO.java ===
-package org.example;
+package org.example.DAO;
+
+import org.example.Models.Worker;
 
 import java.security.MessageDigest;
 import java.security.SecureRandom;

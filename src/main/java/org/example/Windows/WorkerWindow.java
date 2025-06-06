@@ -1,7 +1,8 @@
 // === WorkerWindow.java ===
-package org.example;
+package org.example.Windows;
 
 import com.formdev.flatlaf.FlatLightLaf;
+import org.example.DAO.WorkerDAO;
 
 import javax.swing.*;
 import javax.swing.border.*;

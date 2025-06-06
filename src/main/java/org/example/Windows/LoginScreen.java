@@ -1,11 +1,14 @@
-package org.example;
+package org.example.Windows;
+
+import org.example.Models.Account;
+import org.example.DAO.AccountDAO;
+import org.example.Models.Worker;
+import org.example.Windows.AdminWindow.AdminWindow;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;

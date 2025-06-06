@@ -1,4 +1,4 @@
-package org.example;
+package org.example.Windows.AdminWindow;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -10,7 +10,8 @@ import java.util.*;
 import java.util.List;
 
 import com.formdev.flatlaf.FlatLightLaf;
-import org.example.Account;
+import org.example.Models.Account;
+import org.example.DAO.AccountDAO;
 
 public class AdminWindow extends JFrame {
 

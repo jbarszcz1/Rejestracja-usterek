@@ -1,4 +1,4 @@
-package org.example;
+package org.example.Windows;
 
 import com.formdev.flatlaf.FlatLightLaf;
 

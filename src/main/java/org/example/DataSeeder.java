@@ -1,6 +1,9 @@
 // src/main/java/org/example/DataSeeder.java
 package org.example;
 
+import org.example.DAO.AccountDAO;
+import org.example.Models.*;
+
 import java.sql.Connection;
 import java.time.LocalDate;
 
