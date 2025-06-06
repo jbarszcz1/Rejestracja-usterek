@@ -240,10 +240,9 @@ public class WorkerWindow extends JFrame {
     }
 
 
-    private void showDefectDetails(String defectTitle, String description, String imagePath)
-    {
+    private void showDefectDetails(String defectTitle, String description, String imagePath) {
         JDialog dialog = new JDialog(this, "Szczegóły usterki", true);
-        dialog.setSize(700, 600);
+        dialog.setSize(700, 650);
         dialog.setLocationRelativeTo(this);
         dialog.getContentPane().setBackground(CARD_BACKGROUND);
 
@@ -270,19 +269,44 @@ public class WorkerWindow extends JFrame {
 
         JScrollPane scroll = new JScrollPane(textArea);
         scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
-        scroll.setPreferredSize(new Dimension(440, 200));
+        scroll.setPreferredSize(new Dimension(640, 200));
         scroll.setBorder(null);
 
-        if (imagePath != null && !imagePath.isEmpty()) {
+        JLabel imageLabel = new JLabel();
+        imageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        if (imagePath != null && !imagePath.trim().isEmpty()) {
             try {
-                ImageIcon icon = new ImageIcon(imagePath);
-                Image img = icon.getImage().getScaledInstance(440, 220, Image.SCALE_SMOOTH);
-                JLabel imageLabel = new JLabel(new ImageIcon(img));
-                imageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-                panel.add(Box.createVerticalStrut(15));
-                panel.add(imageLabel);
+                File imageFile = new File(imagePath);
+                if (imageFile.exists()) {
+                    ImageIcon icon = new ImageIcon(imageFile.getAbsolutePath());
+                    Image image = icon.getImage();
+
+                    int maxWidth = 640;
+                    int maxHeight = 300;
+
+                    int width = image.getWidth(null);
+                    int height = image.getHeight(null);
+
+                    if (width > 0 && height > 0) {
+                        double scale = Math.min((double) maxWidth / width, (double) maxHeight / height);
+                        int scaledWidth = (int) (width * scale);
+                        int scaledHeight = (int) (height * scale);
+
+                        Image scaledImage = image.getScaledInstance(scaledWidth, scaledHeight, Image.SCALE_SMOOTH);
+                        imageLabel.setIcon(new ImageIcon(scaledImage));
+                    } else {
+                        imageLabel.setText("Nie można załadować obrazu");
+                        imageLabel.setForeground(DANGER_COLOR);
+                    }
+                } else {
+                    imageLabel.setText("Plik obrazu nie istnieje: " + imagePath);
+                    imageLabel.setForeground(DANGER_COLOR);
+                }
             } catch (Exception ex) {
-                System.out.println("[WARN] Nie udało się załadować obrazu: " + imagePath);
+                imageLabel.setText("Błąd ładowania obrazu");
+                imageLabel.setForeground(DANGER_COLOR);
+                ex.printStackTrace();
             }
         }
 
@@ -294,11 +318,14 @@ public class WorkerWindow extends JFrame {
         panel.add(Box.createVerticalStrut(15));
         panel.add(scroll);
         panel.add(Box.createVerticalStrut(20));
+        panel.add(imageLabel);
+        panel.add(Box.createVerticalStrut(20));
         panel.add(closeButton);
 
         dialog.setContentPane(panel);
         dialog.setVisible(true);
     }
+
 
     private JPanel createCard() {
         JPanel panel = new JPanel();
