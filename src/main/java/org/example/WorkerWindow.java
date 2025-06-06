@@ -1,3 +1,4 @@
+// === WorkerWindow.java ===
 package org.example;
 
 import com.formdev.flatlaf.FlatLightLaf;
@@ -61,9 +62,7 @@ public class WorkerWindow extends JFrame {
         cardLayout = new CardLayout();
         mainView = new JPanel(cardLayout);
 
-        mainView.add(createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false), "defects");
-        mainView.add(createDefectsCard("Historia usterek", workerDAO.loadRegistrations(workerId, true), true), "history");
-        mainView.add(createAccountCard(), "account");
+        refreshCards();
 
         btnDefects.addActionListener(e -> cardLayout.show(mainView, "defects"));
         btnHistory.addActionListener(e -> cardLayout.show(mainView, "history"));
@@ -79,6 +78,14 @@ public class WorkerWindow extends JFrame {
         setVisible(true);
     }
 
+    private void refreshCards() {
+        mainView.removeAll();
+        mainView.add(createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false), "defects");
+        mainView.add(createDefectsCard("Historia usterek", workerDAO.loadRegistrations(workerId, true), true), "history");
+        mainView.add(createAccountCard(), "account");
+        cardLayout.show(mainView, "defects");
+    }
+
     private JPanel createDefectsCard(String title, List<Object[]> data, boolean history) {
         JPanel card = createCard();
         card.setLayout(new BorderLayout());
@@ -92,33 +99,50 @@ public class WorkerWindow extends JFrame {
         titlePanel.setBackground(CARD_BACKGROUND);
         titlePanel.add(titleLabel);
 
-        tableModel = new DefaultTableModel(new String[]{"Data", "Usterka", "Opis", "Pokój", "Zgłaszający", "Status", "Zdjęcie"}, 0) {
+        String[] columnNames = {"Data", "Usterka", "Opis", "Pokój", "Zgłaszający", "Status"};
+
+        tableModel = new DefaultTableModel(columnNames, 0) {
             public boolean isCellEditable(int row, int column) {
-                return column == 6;
+                return false;
             }
         };
-        for (Object[] row : data) tableModel.addRow(row);
 
-        table = new JTable(tableModel);
-        styleTable(table);
-        table.getColumn("Zdjęcie").setCellRenderer(new ShowButtonRenderer());
-        table.getColumn("Zdjęcie").setCellEditor(new ShowButtonEditor(new JCheckBox()));
+        for (Object[] row : data) {
+            Object[] visibleRow = new Object[]{
+                    row[0],  // Data
+                    row[1],  // Usterka
+                    row[2],  // Opis
+                    row[3],  // Pokój
+                    row[4],  // Zgłaszający
+                    row[5]   // Status
+            };
+            tableModel.addRow(visibleRow);
+        }
 
-        table.addMouseListener(new MouseAdapter() {
+        JTable localTable = new JTable(tableModel);
+        styleTable(localTable);
+
+        localTable.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                 if (e.getClickCount() == 2) {
-                    int row = table.rowAtPoint(e.getPoint());
-                    int column = table.columnAtPoint(e.getPoint());
+                    int row = localTable.rowAtPoint(e.getPoint());
+                    int column = localTable.columnAtPoint(e.getPoint());
                     if (column == 2 && row != -1) {
-                        String defect = (String) table.getValueAt(row, 1);
-                        String description = (String) table.getValueAt(row, column);
-                        showDefectDetails(defect, description);
+                        String defect = (String) localTable.getValueAt(row, 1);
+                        String description = (String) localTable.getValueAt(row, column);
+                        String imagePath = (String) data.get(row)[6];
+                        showDefectDetails(defect, description, imagePath);
+
                     }
                 }
             }
         });
 
-        JScrollPane scroll = new JScrollPane(table);
+        if (!history) {
+            this.table = localTable;
+        }
+
+        JScrollPane scroll = new JScrollPane(localTable);
         scroll.setBorder(null);
         scroll.getViewport().setBackground(CARD_BACKGROUND);
 
@@ -136,52 +160,6 @@ public class WorkerWindow extends JFrame {
         }
 
         return card;
-    }
-
-    private void showDefectDetails(String defectTitle, String description) {
-        JDialog dialog = new JDialog(this, "Szczegóły usterki", true);
-        dialog.setSize(500, 400);
-        dialog.setLocationRelativeTo(this);
-        dialog.getContentPane().setBackground(CARD_BACKGROUND);
-
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
-        panel.setBackground(CARD_BACKGROUND);
-
-        JLabel titleLabel = new JLabel(defectTitle);
-        titleLabel.setFont(FONT_HEADER);
-        titleLabel.setForeground(TEXT_PRIMARY);
-        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JTextArea textArea = new JTextArea(description);
-        textArea.setFont(FONT_REGULAR);
-        textArea.setLineWrap(true);
-        textArea.setWrapStyleWord(true);
-        textArea.setEditable(false);
-        textArea.setBackground(CARD_BACKGROUND);
-        textArea.setBorder(new CompoundBorder(
-                new LineBorder(BORDER_COLOR, 1),
-                new EmptyBorder(10, 10, 10, 10)
-        ));
-
-        JScrollPane scroll = new JScrollPane(textArea);
-        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
-        scroll.setPreferredSize(new Dimension(440, 200));
-        scroll.setBorder(null);
-
-        JButton closeButton = createModernButton("Zamknij", PRIMARY_COLOR);
-        closeButton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        closeButton.addActionListener(e -> dialog.dispose());
-
-        panel.add(titleLabel);
-        panel.add(Box.createVerticalStrut(15));
-        panel.add(scroll);
-        panel.add(Box.createVerticalStrut(20));
-        panel.add(closeButton);
-
-        dialog.setContentPane(panel);
-        dialog.setVisible(true);
     }
 
     private JPanel createAccountCard() {
@@ -214,34 +192,166 @@ public class WorkerWindow extends JFrame {
         return card;
     }
 
+    private void markSelectedAsCompleted() {
+        if (table == null) {
+            JOptionPane.showMessageDialog(this, "Tabela nie została zainicjalizowana.");
+            return;
+        }
+
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Wybierz zgłoszenie.");
+            return;
+        }
+
+        try {
+            String date = table.getValueAt(row, 0).toString().trim();
+            String defect = table.getValueAt(row, 1).toString().trim();
+            String room = table.getValueAt(row, 3).toString().trim();
+
+            boolean updated = workerDAO.markAsCompleted(workerId, defect, date, room);
+            if (updated) {
+                JOptionPane.showMessageDialog(this, "Zgłoszenie zakończone.");
+                refreshCards();
+            } else {
+                JOptionPane.showMessageDialog(this, "Nie udało się oznaczyć zgłoszenia. Spróbuj ponownie.");
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Wystąpił błąd: " + ex.getMessage());
+        }
+    }
+
+    private JPanel createLeftAlignedGroup(String labelText, JComponent field) {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        panel.setBackground(CARD_BACKGROUND);
+
+        JLabel label = new JLabel(labelText);
+        label.setPreferredSize(new Dimension(150, 30));
+        label.setFont(FONT_REGULAR);
+        label.setForeground(TEXT_PRIMARY);
+
+        field.setPreferredSize(new Dimension(250, 30));
+        field.setFont(FONT_REGULAR);
+
+        panel.add(label);
+        panel.add(field);
+        return panel;
+    }
+
+
+    private void showDefectDetails(String defectTitle, String description, String imagePath)
+    {
+        JDialog dialog = new JDialog(this, "Szczegóły usterki", true);
+        dialog.setSize(700, 600);
+        dialog.setLocationRelativeTo(this);
+        dialog.getContentPane().setBackground(CARD_BACKGROUND);
+
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
+        panel.setBackground(CARD_BACKGROUND);
+
+        JLabel titleLabel = new JLabel(defectTitle);
+        titleLabel.setFont(FONT_HEADER);
+        titleLabel.setForeground(TEXT_PRIMARY);
+        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JTextArea textArea = new JTextArea(description);
+        textArea.setFont(FONT_REGULAR);
+        textArea.setLineWrap(true);
+        textArea.setWrapStyleWord(true);
+        textArea.setEditable(false);
+        textArea.setBackground(CARD_BACKGROUND);
+        textArea.setBorder(new CompoundBorder(
+                new LineBorder(BORDER_COLOR, 1),
+                new EmptyBorder(10, 10, 10, 10)
+        ));
+
+        JScrollPane scroll = new JScrollPane(textArea);
+        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        scroll.setPreferredSize(new Dimension(440, 200));
+        scroll.setBorder(null);
+
+        if (imagePath != null && !imagePath.isEmpty()) {
+            try {
+                ImageIcon icon = new ImageIcon(imagePath);
+                Image img = icon.getImage().getScaledInstance(440, 220, Image.SCALE_SMOOTH);
+                JLabel imageLabel = new JLabel(new ImageIcon(img));
+                imageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+                panel.add(Box.createVerticalStrut(15));
+                panel.add(imageLabel);
+            } catch (Exception ex) {
+                System.out.println("[WARN] Nie udało się załadować obrazu: " + imagePath);
+            }
+        }
+
+        JButton closeButton = createModernButton("Zamknij", PRIMARY_COLOR);
+        closeButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        closeButton.addActionListener(e -> dialog.dispose());
+
+        panel.add(titleLabel);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(scroll);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(closeButton);
+
+        dialog.setContentPane(panel);
+        dialog.setVisible(true);
+    }
+
+    private JPanel createCard() {
+        JPanel panel = new JPanel();
+        panel.setBackground(CARD_BACKGROUND);
+        panel.setBorder(new CompoundBorder(new LineBorder(BORDER_COLOR, 1, true), new EmptyBorder(20, 25, 20, 25)));
+        return panel;
+    }
+
+    private JButton createModernButton(String text, Color bg) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        button.setForeground(Color.WHITE);
+        button.setBackground(bg);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(180, 40));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(new EmptyBorder(10, 20, 10, 20));
+        return button;
+    }
     private void openChangePasswordDialog() {
         JDialog dialog = new JDialog(this, "Zmień hasło", true);
-        dialog.setSize(450, 400);
+        dialog.setSize(600, 550);
         dialog.setLocationRelativeTo(this);
         dialog.getContentPane().setBackground(CARD_BACKGROUND);
 
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.setBorder(new EmptyBorder(30, 30, 30, 30));
+        form.setBorder(new EmptyBorder(30, 40, 30, 40));
         form.setBackground(CARD_BACKGROUND);
 
+        // Utwórz pola
         JTextField emailField = new JTextField(workerDAO.getWorkerEmail(workerId));
         emailField.setEnabled(false);
         JPasswordField oldPass = new JPasswordField();
         JPasswordField newPass = new JPasswordField();
         JPasswordField repeatPass = new JPasswordField();
 
-        form.add(createFieldGroup("Email:", emailField));
+        // Wyrównanie do lewej (owinięte w FlowLayout.LEFT)
+        form.add(createLeftAlignedGroup("Email:", emailField));
         form.add(Box.createVerticalStrut(15));
-        form.add(createFieldGroup("Aktualne hasło:", oldPass));
+        form.add(createLeftAlignedGroup("Aktualne hasło:", oldPass));
         form.add(Box.createVerticalStrut(15));
-        form.add(createFieldGroup("Nowe hasło:", newPass));
+        form.add(createLeftAlignedGroup("Nowe hasło:", newPass));
         form.add(Box.createVerticalStrut(15));
-        form.add(createFieldGroup("Powtórz nowe hasło:", repeatPass));
+        form.add(createLeftAlignedGroup("Powtórz nowe hasło:", repeatPass));
         form.add(Box.createVerticalStrut(25));
 
         JButton submit = createModernButton("Zmień hasło", SUCCESS_COLOR);
         JButton cancel = createModernButton("Anuluj", DANGER_COLOR);
+
+        submit.setPreferredSize(new Dimension(150, 40));
+        cancel.setPreferredSize(new Dimension(130, 40));
 
         submit.addActionListener(e -> {
             String current = new String(oldPass.getPassword());
@@ -272,85 +382,19 @@ public class WorkerWindow extends JFrame {
 
         cancel.addActionListener(e -> dialog.dispose());
 
-        JPanel buttons = new JPanel();
-        buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
         buttons.setBackground(CARD_BACKGROUND);
-        buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        buttons.add(Box.createHorizontalGlue());
         buttons.add(submit);
-        buttons.add(Box.createRigidArea(new Dimension(15, 0)));
+        buttons.add(Box.createHorizontalStrut(15));
         buttons.add(cancel);
-        buttons.add(Box.createHorizontalGlue());
-
 
         form.add(buttons);
-        dialog.add(form);
+
+        dialog.setContentPane(form);
         dialog.setVisible(true);
     }
 
-    private void markSelectedAsCompleted() {
-        int row = table.getSelectedRow();
-        if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Wybierz zgłoszenie.");
-            return;
-        }
 
-        String date = (String) tableModel.getValueAt(row, 0);
-        String defect = (String) tableModel.getValueAt(row, 1);
-        String room = (String) tableModel.getValueAt(row, 3);
-
-        boolean updated = workerDAO.markAsCompleted(workerId, defect, date, room);
-        if (updated) {
-            JOptionPane.showMessageDialog(this, "Zgłoszenie zakończone.");
-            mainView.removeAll();
-            mainView.add(createDefectsCard("Zgłoszone usterki", workerDAO.loadRegistrations(workerId, false), false), "defects");
-            mainView.add(createDefectsCard("Historia usterek", workerDAO.loadRegistrations(workerId, true), true), "history");
-            mainView.add(createAccountCard(), "account");
-            cardLayout.show(mainView, "defects");
-        } else {
-            JOptionPane.showMessageDialog(this, "Nie udało się oznaczyć zgłoszenia.");
-        }
-    }
-
-    private JPanel createCard() {
-        JPanel panel = new JPanel();
-        panel.setBackground(CARD_BACKGROUND);
-        panel.setBorder(new CompoundBorder(new LineBorder(BORDER_COLOR, 1, true), new EmptyBorder(20, 25, 20, 25)));
-        return panel;
-    }
-
-    private JPanel createFieldGroup(String label, JComponent component) {
-        JPanel group = new JPanel();
-        group.setLayout(new BoxLayout(group, BoxLayout.Y_AXIS));
-        group.setBackground(CARD_BACKGROUND);
-
-        JLabel fieldLabel = new JLabel(label);
-        fieldLabel.setFont(FONT_REGULAR);
-        fieldLabel.setForeground(TEXT_PRIMARY);
-        fieldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        component.setAlignmentX(Component.LEFT_ALIGNMENT);
-        component.setMaximumSize(new Dimension(300, 35));
-
-        group.add(fieldLabel);
-        group.add(Box.createVerticalStrut(5));
-        group.add(component);
-        return group;
-    }
-
-    private JButton createModernButton(String text, Color bg) {
-        JButton button = new JButton(text);
-        button.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        button.setForeground(Color.WHITE);
-        button.setBackground(bg);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setPreferredSize(new Dimension(180, 40));
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setBorder(new EmptyBorder(10, 20, 10, 20));
-        return button;
-    }
 
     private void styleTable(JTable table) {
         table.setFont(FONT_REGULAR);
@@ -388,106 +432,24 @@ public class WorkerWindow extends JFrame {
             }
         });
     }
+    private JPanel createFieldGroup(String label, JComponent component) {
+        JPanel group = new JPanel();
+        group.setLayout(new BoxLayout(group, BoxLayout.Y_AXIS));
+        group.setBackground(CARD_BACKGROUND);
 
-    private class ShowButtonRenderer extends JButton implements TableCellRenderer {
-        public ShowButtonRenderer() {
-            setOpaque(true);
-            setText("Pokaż");
-            setFont(FONT_REGULAR);
-            setBackground(PRIMARY_COLOR);
-            setForeground(Color.WHITE);
-            setFocusPainted(false);
-            setBorderPainted(false);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        }
+        JLabel fieldLabel = new JLabel(label);
+        fieldLabel.setFont(FONT_REGULAR);
+        fieldLabel.setForeground(TEXT_PRIMARY);
+        fieldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            return this;
-        }
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
+        component.setMaximumSize(new Dimension(300, 35));
+
+        group.add(fieldLabel);
+        group.add(Box.createVerticalStrut(5));
+        group.add(component);
+        return group;
     }
 
-    private class ShowButtonEditor extends DefaultCellEditor {
-        private final JButton button = new JButton("Pokaż");
-        private String imageUrl;
-
-        public ShowButtonEditor(JCheckBox checkBox) {
-            super(checkBox);
-            button.setFont(FONT_REGULAR);
-            button.setBackground(PRIMARY_COLOR);
-            button.setForeground(Color.WHITE);
-            button.setFocusPainted(false);
-            button.setBorderPainted(false);
-            button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            button.addActionListener(e -> showImageDialog(imageUrl));
-        }
-
-        public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {
-            imageUrl = (String) table.getModel().getValueAt(row, 6);
-            return button;
-        }
-
-        public Object getCellEditorValue() {
-            return "Pokaż";
-        }
-    }
-
-    private void showImageDialog(String imagePath) {
-        File file = new File("images/" + imagePath);
-        if (!file.exists()) {
-            JOptionPane.showMessageDialog(this, "Plik obrazu nie istnieje: " + file.getPath());
-            return;
-        }
-
-        JDialog dialog = new JDialog(this, "Podgląd zdjęcia", true);
-        dialog.setSize(550, 500);
-        dialog.setLocationRelativeTo(this);
-        dialog.getContentPane().setBackground(CARD_BACKGROUND);
-
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBackground(CARD_BACKGROUND);
-        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
-
-        JLabel imageLabel = new JLabel();
-        imageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        try {
-            ImageIcon icon = new ImageIcon(file.getAbsolutePath());
-            Image image = icon.getImage();
-
-            int maxWidth = 500;
-            int maxHeight = 400;
-
-            int width = image.getWidth(null);
-            int height = image.getHeight(null);
-
-            if (width > 0 && height > 0) {
-                double scale = Math.min((double) maxWidth / width, (double) maxHeight / height);
-                int scaledWidth = (int) (width * scale);
-                int scaledHeight = (int) (height * scale);
-
-                Image scaledImage = image.getScaledInstance(scaledWidth, scaledHeight, Image.SCALE_SMOOTH);
-                imageLabel.setIcon(new ImageIcon(scaledImage));
-            } else {
-                imageLabel.setText("Nie można załadować obrazu");
-                imageLabel.setForeground(DANGER_COLOR);
-            }
-        } catch (Exception e) {
-            imageLabel.setText("Błąd ładowania obrazu");
-            imageLabel.setForeground(DANGER_COLOR);
-            e.printStackTrace();
-        }
-
-        panel.add(imageLabel);
-        panel.add(Box.createVerticalStrut(20));
-
-        JButton closeButton = createModernButton("Zamknij", PRIMARY_COLOR);
-        closeButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        closeButton.addActionListener(e -> dialog.dispose());
-
-        panel.add(closeButton);
-
-        dialog.add(panel);
-        dialog.setVisible(true);
-    }
 }
+
