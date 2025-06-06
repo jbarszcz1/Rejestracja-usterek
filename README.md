@@ -36,7 +36,24 @@ There are three types of user accounts, each with specific access and functional
 
 
 ## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Login Window
+![Login Window](screenshots/logowanie.png)
+
+### Resident Panel
+![Resident Panel](screenshots/panel_mieszkanca.png)
+
+### Admin Panel
+![Admin Panel](screenshots/admin_panel.png)
+
+### Technician Panel
+![Technician Panel](screenshots/okno_pracownika.png)
+
+
+### Report Defect Form
+![Report Defect Form](screenshots/dodanie_usterki.png)
+
+### Details About Reported Defect
+![Details About Reported Defect](screenshots/szczegoly_usterki.png)
 
 ## Installation
 ### 🚀 How to Run
@@ -71,12 +88,31 @@ To run the application:
    - Database name: dormitory_db
 
 ## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+
+
+1. Launch the application and log in with one of the available user accounts:
+   - **Resident** – report defects
+   - **Administrator** – manage defect reports and users
+   - **Technical Worker** – view and update assigned defect reports
+
+2. Resident:
+   - Navigate to the defect reporting panel
+   - Fill in the defect report form
+   - View the status of previously submitted reports
+
+3. Administrator:
+   - View all submitted defect reports
+   - Assign reports to technical workers
+   - Manage user accounts
+
+4. Technical Worker:
+   - View assigned defect reports
+   - Update the status of repairs (e.g., In Progress, Completed)
+
+5. After completing their tasks, users can close the application.
 
 ## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-
+- Deploy the database on an external server to allow remote access.
 ## Authors
  - Piotr Kozłowski
  - Julia Kiełbik
