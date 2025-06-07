@@ -1,5 +1,5 @@
 // ResidentInRoom.java
-package org.example;
+package org.example.Models;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

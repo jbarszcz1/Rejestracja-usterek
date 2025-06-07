@@ -1,93 +1,121 @@
 # PAP2025L-Z05
 
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab-stud.elka.pw.edu.pl/pkozlow1/pap2025l-z05.git
-git branch -M main
-git push -uf origin main
-```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab-stud.elka.pw.edu.pl/pkozlow1/pap2025l-z05/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
 ***
 
-# Editing this README
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## An app to register defects in dormitory.
 
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
 
 ## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+The aim of this project is to create an application for registering, managing, and tracking defects in a dormitory. The system allows for efficient communication between residents, administrators, and technical workers to streamline the process of reporting and resolving issues.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### User Roles
+There are three types of user accounts, each with specific access and functionality:
+
+- Resident – can report defects and check their repair status
+
+- Administrator – oversees all reports, assigns tasks, manages users
+
+- Technical Worker – views assigned defects, updates repair status 
+
+### Login & Navigation
+  After starting the application, users log in through the login window. Based on their role, they are redirected to the appropriate interface:
+ - Resident → Resident Panel
+ - Administrator → Admin Panel
+ - Technical Worker → Technician Panel
+
+## Technologies Used
+- Java – main programming language
+
+- Swing – user interface framework
+
+- SQL – for database communication
+
+- PostgreSQL – relational database system
+
 
 ## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Login Window
+![Login Window](screenshots/logowanie.png)
+
+### Resident Panel
+![Resident Panel](screenshots/panel_mieszkanca.png)
+
+### Admin Panel
+![Admin Panel](screenshots/panel_admin.png)
+
+### Technician Panel
+![Technician Panel](screenshots/okno_pracownika.png)
+
+
+### Report Defect Form
+![Report Defect Form](screenshots/dodanie_usterki.png)
+
+### Details About Reported Defect
+![Details About Reported Defect](screenshots/szczegoly_usterki.png)
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### 🚀 How to Run
+
+To run the application:
+
+1. Make sure you have **Java (JDK 17 or higher)** and **PostgreSQL** installed and configured.
+2. Clone this repository:
+
+   ```bash
+   git clone https://gitlab-stud.elka.pw.edu.pl/pkozlow1/pap2025l-z05.git
+   cd pap2025l-z05
+   ```
+
+3. Open the project in your preferred Java IDE
+4. Set up the database (see below)
+### Database Setup 
+1. Open a terminal.
+
+2. Run the following commands:
+
+   ```bash
+      CREATE DATABASE dormitory_db;
+   ```
+
+3. Make sure the PostgreSQL user is set as follows in your environment or app config:
+
+   - Username: postgres
+
+   - Password: pap25
+
+   - Database name: dormitory_db
 
 ## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+
+1. Launch the application and log in with one of the available user accounts:
+   - **Resident** – report defects
+   - **Administrator** – manage defect reports and users
+   - **Technical Worker** – view and update assigned defect reports
+
+2. Resident:
+   - Navigate to the defect reporting panel
+   - Fill in the defect report form
+   - View the status of previously submitted reports
+
+3. Administrator:
+   - View all submitted defect reports
+   - Assign reports to technical workers
+   - Manage user accounts
+
+4. Technical Worker:
+   - View assigned defect reports
+   - Update the status of repairs (e.g., In Progress, Completed)
+
+5. After completing their tasks, users can close the application.
 
 ## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+- Deploy the database on an external server to allow remote access.
+## Authors
+ - Piotr Kozłowski
+ - Julia Kiełbik
+ - Jakub Barszczewski
+ - Klaudia Niedziałkowska
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.

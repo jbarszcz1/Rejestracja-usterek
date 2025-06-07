@@ -1,24 +1,33 @@
-package org.example;
+package org.example.Windows;
+
+import org.example.Models.Account;
+import org.example.DAO.AccountDAO;
+import org.example.Models.Worker;
+import org.example.Windows.AdminWindow.AdminWindow;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+
 
 public class LoginScreen extends JFrame {
     private JTextField emailField;
     private JPasswordField passwordField;
     private JLabel statusLabel;
     private Connection connection;
+    private AccountDAO accountDAO;
+
+
+
 
     public LoginScreen(Connection conn) {
         this.connection = conn;
+        this.accountDAO = new AccountDAO(conn);
         setTitle("Logowanie");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(800, 600);
@@ -95,13 +104,24 @@ public class LoginScreen extends JFrame {
             return;
         }
 
+        else if(email.length() == 1 && !email.equals("r") && !email.equals("w") && !email.equals("a") ||
+                email.length()>1 && !email.split("@")[1].equals("pw.edu.pl")
+                        && !email.equals("marek.zielony@kapiekapie.com") && !email.equals("anna.kowalska@zwarcie.com")
+                        && !email.equals("piotr.nowak@drzazga.com") ) {
+            statusLabel.setText("Nieprawidłowy format email!");
+            return;
+        }
+
         Account.UserType userType = getUserTypeIfMatch(email, password);
 
         if (userType != null) {
             dispose();
 
             switch (userType) {
-                case ADMIN -> new AdminWindow(connection);
+                case ADMIN -> {
+                    AdminWindow adminWindow= new AdminWindow(connection);
+                    adminWindow.setVisible(true);
+                }
                 case RESIDENT -> new AppWindow(connection, email); // Pass email to AppWindow
                 case WORKER -> {
                     int workerId = Worker.fetchIdByEmail(connection, email);
@@ -114,15 +134,14 @@ public class LoginScreen extends JFrame {
     }
 
     private Account.UserType getUserTypeIfMatch(String email, String password) {
-        try (PreparedStatement stmt = connection.prepareStatement(
-                "SELECT password, user_type FROM accounts WHERE email = ?")) {
 
-            stmt.setString(1, email);
-            ResultSet rs = stmt.executeQuery();
+        try {
+            Account account = accountDAO.getAccountByEmail(email);
 
-            if (rs.next()) {
-                String storedPassword = rs.getString("password");
-                String userTypeStr = rs.getString("user_type");
+
+            if (account != null) {
+                String storedPassword = account.getPassword();
+                String userTypeStr = account.getUserType().name();
 
                 // Verify password using the new hashing system
                 if (verifyPassword(password, storedPassword)) {
@@ -135,6 +154,7 @@ public class LoginScreen extends JFrame {
                     return Account.UserType.valueOf(userTypeStr.toUpperCase());
                 }
             }
+
 
         } catch (SQLException e) {
             e.printStackTrace();
@@ -210,14 +230,9 @@ public class LoginScreen extends JFrame {
         try {
             String hashedPassword = hashPassword(plainTextPassword);
 
-            try (PreparedStatement updateStmt = connection.prepareStatement(
-                    "UPDATE accounts SET password = ? WHERE email = ?")) {
+            accountDAO.updatePassword(email, hashedPassword);
 
-                updateStmt.setString(1, hashedPassword);
-                updateStmt.setString(2, email);
-                updateStmt.executeUpdate();
 
-            }
         } catch (SQLException e) {
             e.printStackTrace();
             // Don't show error to user, just log it - login still succeeded

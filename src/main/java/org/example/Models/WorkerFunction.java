@@ -1,4 +1,4 @@
-package org.example;
+package org.example.Models;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,6 +9,10 @@ public class WorkerFunction {
 
     public WorkerFunction(String funcName) {
         this.funcName = funcName;
+    }
+
+    public String funcName() {
+        return funcName;
     }
 
     /** Adding worker functions. */

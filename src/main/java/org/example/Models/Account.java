@@ -1,4 +1,4 @@
-package org.example;
+package org.example.Models;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -20,17 +20,14 @@ public class Account {
         this.userType = userType;
     }
 
-    public boolean insert(Connection conn) {
-        String sql = "INSERT INTO accounts(email, password, user_type) VALUES(?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email);
-            ps.setString(2, password); // In real apps, hash this!
-            ps.setString(3, userType.name());
-            return ps.executeUpdate() == 1;
-        } catch (SQLException ex) {
-            System.err.println("Account.insert error: " + ex.getMessage());
-            return false;
-        }
+    public String getEmail() {
+        return email;
+    }
+    public String getPassword() {
+        return password;
+    }
+    public UserType getUserType() {
+        return userType;
     }
 
     public static Account.UserType getUserTypeIfMatch(Connection conn, String email, String password) {

@@ -1,4 +1,4 @@
-package org.example;
+package org.example.Models;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -11,6 +11,14 @@ public class Defect {
     public Defect(String defectName, String funcName) {
         this.defectName = defectName;
         this.funcName = funcName;
+    }
+
+    public String defectName() {
+        return defectName;
+    }
+
+    public String funcName() {
+        return funcName;
     }
 
     /** Adding defect to defects. */
