@@ -90,38 +90,6 @@ public class DataSeeder {
             new Defect("Wadliwe gniazdko", "Elektryk").insert(conn);
             new Defect("Zepsute drzwi",    "Stolarz").insert(conn);
 
-            // 7) Registrations
-            System.out.println(" • Inserting registrations");
-            new Registration(
-                    idMaria, "Wadliwy kran",     null,
-                    LocalDate.now(), r101a,
-                    "/images/faucet.jpg",         "Kapiaca woda z kranu."
-            ).insert(conn);
-
-            new Registration(
-                    idRobert, "Wadliwe gniazdko",   null,
-                    LocalDate.now(), r213b,
-                    "/images/98737.jpg",          "W moim pokoju nie dziala gniazdko."
-            ).insert(conn);
-
-            new Registration(
-                    idMaryla, "Zepsute drzwi",    w0,
-                    LocalDate.now(), k2,
-                    "/images/24209.jpg",          "Zepsuly się drzwi do kuchni."
-            ).insert(conn);
-
-            new Registration(
-                    idMaryla, "Zepsute krzeslo",    w0,
-                    LocalDate.now(), k2,
-                    "/images/24206.jpg",          "Zepsulo sie krzeslo kuchni."
-            ).insert(conn);
-
-            new Registration(
-                    idMaryla, "Zepsuty stol",    w0,
-                    LocalDate.now(), k2,
-                    "/images/24222.jpg",          "Oberwana noga od stolu."
-            ).insert(conn);
-
             System.out.println("Data seeding completed successfully");
         } catch (Exception e) {
             System.err.println("Error during data seeding: " + e.getMessage());

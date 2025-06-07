@@ -12,6 +12,7 @@ public abstract class AbstractPanel<T> extends JPanel {
     protected JTable table;
     protected DefaultTableModel model;
     protected JButton addButton;
+    protected JButton editButton;
     protected JButton deleteButton;
     protected JButton refreshButton;
 
@@ -52,7 +53,7 @@ public abstract class AbstractPanel<T> extends JPanel {
 
         table = new JTable(model);
         table.setFont(FONT_REGULAR);
-        table.setRowHeight(45);  // większe niż wcześniej, jak w AppWindow
+        table.setRowHeight(45);
         table.setFillsViewportHeight(true);
         table.setForeground(TEXT_PRIMARY);
         table.setGridColor(BORDER_COLOR);
@@ -68,7 +69,6 @@ public abstract class AbstractPanel<T> extends JPanel {
         header.setBorder(new EmptyBorder(10, 10, 10, 10));
         header.setReorderingAllowed(false);
 
-        // Stylowanie wierszy z naprzemiennym kolorem i czcionką
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable tbl, Object value,
@@ -99,10 +99,12 @@ public abstract class AbstractPanel<T> extends JPanel {
         buttonPanel.setBackground(LIGHT_GREEN);
 
         addButton = createModernButton("Dodaj", SUCCESS_COLOR);
+        editButton = createModernButton("Edytuj", WARNING_COLOR);
         deleteButton = createModernButton("Usuń", DANGER_COLOR);
         refreshButton = createModernButton("Odśwież", PRIMARY_COLOR);
 
         buttonPanel.add(addButton);
+        buttonPanel.add(editButton);
         buttonPanel.add(deleteButton);
         buttonPanel.add(refreshButton);
 
@@ -146,10 +148,8 @@ public abstract class AbstractPanel<T> extends JPanel {
         button.setPreferredSize(new Dimension(150, 40));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        // Zaokrąglone rogi przez pusty border (można też dodać custom painting dla pełnego round)
         button.setBorder(new EmptyBorder(10, 20, 10, 20));
 
-        // Efekt hover - przyciemnienie tła
         button.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {

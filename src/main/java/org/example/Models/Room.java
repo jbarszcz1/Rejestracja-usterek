@@ -1,22 +1,20 @@
-// src/main/java/org/example/Room.java
 package org.example.Models;
 
+import org.example.DAO.RoomDAO;
+
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Types;
 
 public class Room {
     private final String roomName;
-    private final String segment;    // now an Integer (nullable)
+    private final String segment;
     private final int floorNumber;
 
-    public Room(String roomName, String segment, Integer floorNumber) {
-        this.roomName   = roomName;
-        this.segment    = segment;
+    public Room(String roomName, String segment, int floorNumber) {
+        this.roomName = roomName;
+        this.segment = segment;
         this.floorNumber = floorNumber;
     }
+
     public String getRoomName() {
         return roomName;
     }
@@ -30,29 +28,31 @@ public class Room {
     }
 
     /**
-     * Inserts into rooms(room_name, segment_name, floor_number).
-     * @return generated room_id or null on failure
+     * Delegates insertion to RoomDAO.
+     *
+     * @return
      */
     public Integer insert(Connection conn) {
-        String sql = "INSERT INTO rooms(room_name, segment_name, floor_number) " +
-                "VALUES(?, ?, ?) RETURNING room_id";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, roomName);
-            if (segment != null) {
-                ps.setString(2, segment);
-            } else {
-                ps.setNull(2, Types.INTEGER);
-            }
-            ps.setInt(3, floorNumber);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("room_id");
-                }
-            }
-        } catch (SQLException e) {
+        try {
+            RoomDAO dao = new RoomDAO(conn);
+            dao.insert(this);
+        } catch (Exception e) {
             System.err.println("Room.insert error: " + e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * Fetch room_id by room name.
+     * @return room_id or -1 on failure
+     */
+    public static int fetchIdByName(Connection conn, String roomName) {
+        try {
+            RoomDAO dao = new RoomDAO(conn);
+            return dao.getRoomIdByName(roomName);
+        } catch (Exception e) {
+            System.err.println("Room.fetchIdByName error: " + e.getMessage());
+            return -1;
+        }
     }
 }

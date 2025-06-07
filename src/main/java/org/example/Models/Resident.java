@@ -8,7 +8,7 @@ public class Resident {
     private final String email;
     private final String firstName;
     private final String lastName;
-    private final Integer roomId;
+    private final Integer roomId;  // Nullable
 
     public Resident(String email, String firstName, String lastName, Integer roomId) {
         this.email = email;
@@ -34,8 +34,8 @@ public class Resident {
     }
 
     /**
-     * Deleguje wstawienie do ResidentDAO
-     * @return generated user_id or null
+     * Delegates insertion to ResidentDAO.
+     * @return user_id or null on failure
      */
     public Integer insert(Connection conn) {
         try {
@@ -44,6 +44,20 @@ public class Resident {
         } catch (Exception e) {
             System.err.println("Resident.insert error: " + e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * Fetch user_id by email.
+     * @return user_id or -1 on failure
+     */
+    public static int fetchIdByEmail(Connection conn, String email) {
+        try {
+            ResidentDAO dao = new ResidentDAO(conn);
+            return dao.getUserIdByEmail(email);
+        } catch (Exception e) {
+            System.err.println("Resident.fetchIdByEmail error: " + e.getMessage());
+            return -1;
         }
     }
 }
