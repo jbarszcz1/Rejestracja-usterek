@@ -43,7 +43,7 @@ There are three types of user accounts, each with specific access and functional
 ![Resident Panel](screenshots/panel_mieszkanca.png)
 
 ### Admin Panel
-![Admin Panel](screenshots/admin_panel.png)
+![Admin Panel](screenshots/panel_admin.png)
 
 ### Technician Panel
 ![Technician Panel](screenshots/okno_pracownika.png)
